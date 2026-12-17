@@ -30,7 +30,17 @@ export default {
 
   methods: {
     onToggle(event) {
-      this.$emit("update:open", event.target.open);
+      const opened = event.target.open;
+      this.$emit("update:open", opened);
+      if (!opened) return;
+
+      // Only one open at a time: close the other accordions in the same window
+      const scope = this.$el.closest('[role="dialog"]') || document;
+      scope.querySelectorAll("details.accordion[open]").forEach(other => {
+        if (other !== this.$el) other.open = false;
+      });
+      // Keep the opened one in view once the others collapse
+      this.$nextTick(() => this.$el.scrollIntoView({block: "nearest", behavior: "smooth"}));
     },
   },
 };
