@@ -99,9 +99,9 @@ On Linux and macOS use `goxlr-mcp` (or the full path to it). With Claude Code:
 
 ## Getting Started
 
-Once installed, you can launch the Utility using the `GoXLR Utility` item in your Applications Menu, this will launch
-the utility and configuration UI. The UI will then be accessible via the system tray icon, or (if you don't have a tray)
-by re-running the `GoXLR Utility` menu item.
+Once installed, you can launch it using the `Above GoXLR` item in your Start menu, this will launch the utility and
+configuration UI. The UI will then be accessible via the system tray icon, or (if you don't have a tray) by re-running
+the `Above GoXLR` menu item.
 
 If you're running on Linux, a first configuration step should be to enable `Autostart on Login` via System -> Settings.
 Windows users will get the choice during installation. If you change your mind, you can change the setting.

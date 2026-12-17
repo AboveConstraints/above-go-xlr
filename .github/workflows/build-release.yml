@@ -44,6 +44,24 @@ jobs:
           repository: goxlr-on-linux/goxlr-utility-ui-wrapper-app
           path: goxlr-utility-ui
 
+      # The wrapper is the app window: give it our name and microphone icon
+      # (it otherwise shows "GoXLR Utility" and the original X icon)
+      - name: "Brand the App Wrapper as Above GoXLR"
+        shell: pwsh
+        run: |
+          $tauri = "goxlr-utility-ui/src-tauri"
+          Copy-Item "goxlr-utility/ci/ui-wrapper/icons/*" "$tauri/icons/" -Force
+          foreach ($file in @("$tauri/tauri.conf.json", "$tauri/src/main.rs")) {
+            $path = (Resolve-Path $file).Path
+            $text = [System.IO.File]::ReadAllText($path)
+            $text = $text.Replace("GoXLR Utility UI", "Above GoXLR").Replace("GoXLR Utility", "Above GoXLR")
+            # UTF-8 without a byte-order mark (the JSON parser rejects one)
+            [System.IO.File]::WriteAllText($path, $text)
+          }
+          if (-not (Select-String -Path "$tauri/tauri.conf.json" -Pattern '"title": "Above GoXLR"' -Quiet)) {
+            throw "Window title not found in tauri.conf.json; the wrapper changed, update this step"
+          }
+
       - name: "Install Rust"
         uses: dtolnay/rust-toolchain@master
         with:
