@@ -9,7 +9,9 @@ on:
     branches: [ main ]
     paths:
       - Cargo.toml
-      - .github/workflows/release.yml
+      # A fix to the build retries a version whose release failed (released
+      # versions are skipped by the tag check below)
+      - .github/workflows/**
 
 permissions:
   contents: write

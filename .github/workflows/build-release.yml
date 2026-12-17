@@ -45,7 +45,11 @@ jobs:
           path: goxlr-utility-ui
 
       - name: "Install Rust"
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@master
+        with:
+          # Pinned: newer Cargo moves build-script output one folder deeper, which
+          # breaks tolk-sys (it copies its DLLs to a path it computes from OUT_DIR)
+          toolchain: "1.99.1"
 
       - name: "Loading Cache"
         uses: actions/cache@v4
