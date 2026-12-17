@@ -276,7 +276,8 @@ export default {
 /* The list lives in <body>, so it can't use scoped styles */
 .dd-list {
   position: fixed;
-  z-index: 3000;
+  /* Above modals (their mask is 9998), same level as the other pop-up menus */
+  z-index: 1000000;
   margin: 0;
   padding: 5px;
   list-style: none;
