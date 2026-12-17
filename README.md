@@ -2,10 +2,39 @@
 [![GitHub tag (latest SemVer pre-release)](https://img.shields.io/github/v/tag/AboveConstraints/above-go-xlr?label=Latest)](https://github.com/AboveConstraints/above-go-xlr/releases/latest)
 ![GitHub Workflow Status (with event)](https://img.shields.io/github/actions/workflow/status/goxlr-on-linux/goxlr-utility/build.yml)
 
-## GoXLR Configuration Utility
+## Above GoXLR
 
-An unofficial tool to configure and control a TC-Helicon GoXLR or GoXLR Mini on Linux, MacOS and
-Windows. [Click Here](https://discord.gg/fFmB6MpkQh) to join our discord!
+An unofficial tool to configure and control a TC-Helicon GoXLR or GoXLR Mini, built on the
+[GoXLR Utility](https://github.com/GoXLR-on-Linux/goxlr-utility) with a redesigned UI and new features, and
+**fully AI-native through MCP**: tell your AI assistant what you want your mic or your lights to do, and it does it.
+
+## AI-native through MCP
+
+Above GoXLR ships its own [Model Context Protocol](https://modelcontextprotocol.io) server, `goxlr-mcp`. Connect it
+to Claude (Desktop or Code) or any other MCP client and your assistant can see and change your GoXLR live:
+
+* **Mic tuning** in plain words: *"I sound thin, warm my voice up"*, *"the gate cuts my first word"*,
+  *"my keyboard is too loud on stream"*. It reads your gate, compressor, EQ, de-esser and gain, and adjusts them.
+* **Presets**: Podcast, Broadcast and Noisy Room, applied in one step.
+* **Lighting**: *"make everything match my overlay, #7C3AED"*, global, accent or per fader.
+* **Volumes, fader mutes and profiles**: load, switch, apply colours from another profile, save.
+
+Setup takes one line, see [AI assistants (MCP)](#ai-assistants-mcp) below.
+
+## What's new in Above GoXLR
+
+* **Quick mic view**: five plain-language sliders (background noise, warmth, clarity, evenness, "S" sounds) on top
+  of the full controls, plus a *Custom* card that keeps your own tuning
+* **Mic profiles out of the box**: *Default* (natural podcast tuning) and *Shure MV7*
+* **Autosave**: changes are saved a couple of seconds after you make them, with a save status chip
+* **Soundboard**: 15 built-in sounds, drag-and-drop your own, and per-pad name, icon, colour, volume, order and hide
+* **Button actions**: second fader layer, soundboard mode and custom actions for the device's buttons
+* **Lighting Studio**: click the device to pick parts, global and per-part colours, reactive lighting
+* **Mixer**: channel strips with fader badges and a mute on every input, in an order that doesn't jump when you
+  switch fader layers
+* **Quick shortcuts**: switch mic profile or apply the colours of another profile from any tab
+* **A new look**: the accent colour follows your device's lighting, themed controls throughout, English and Italian
+* **Starts with Windows** by default, so your GoXLR is set up as soon as you log in (turn it off in Settings)
 
 ## Features
 

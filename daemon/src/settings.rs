@@ -53,8 +53,10 @@ impl SettingsHandle {
             .context("Couldn't find project directories")?;
         let data_dir = proj_dirs.data_dir();
 
+        let mut first_run = false;
         let mut settings = Settings::read(&path)?.unwrap_or_else(|| {
             error!("Unable to Load the Settings File, configuring default.");
+            first_run = true;
 
             Settings {
                 show_tray_icon: Some(true),
@@ -77,6 +79,16 @@ impl SettingsHandle {
                 sample_gain: Some(Default::default()),
             }
         });
+
+        // Above: on a fresh install, start with the system by default. Release builds
+        // only, so a dev build never adds a startup entry pointing at target/debug.
+        // Turning it off later in Settings sticks, as this only runs once.
+        if first_run && !cfg!(debug_assertions) {
+            match crate::platform::set_autostart(true) {
+                Ok(()) => info!("First run: enabled start at boot"),
+                Err(e) => warn!("First run: unable to enable start at boot: {}", e),
+            }
+        }
 
         // Forward compatibility, if the configured path is the same as the default path
         // remove the configured path (all path lookups will return the default if not set)
