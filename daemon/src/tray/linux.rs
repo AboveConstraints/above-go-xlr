@@ -87,7 +87,7 @@ impl Tray for GoXLRTray {
     }
 
     fn title(&self) -> String {
-        String::from("GoXLR Above")
+        String::from("Above GoXLR")
     }
 
     fn status(&self) -> Status {
@@ -111,7 +111,7 @@ impl Tray for GoXLRTray {
 
     fn tool_tip(&self) -> ToolTip {
         ToolTip {
-            title: String::from("GoXLR Above"),
+            title: String::from("Above GoXLR"),
             description: String::from("A Tool for Configuring a GoXLR"),
             ..Default::default()
         }

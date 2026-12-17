@@ -21,7 +21,9 @@ use winrt_toast_reborn::{Audio, Toast, ToastDuration, ToastManager};
 
 const GOXLR_APP_NAME: &str = "GoXLR App.exe";
 const GOXLR_BETA_APP_NAME: &str = "GoXLR Beta App.exe";
-const AUTOSTART_FILENAME: &str = "GoXLR Above.lnk";
+const AUTOSTART_FILENAME: &str = "Above GoXLR.lnk";
+// Startup shortcuts made by earlier versions and installers (same daemon, older names)
+const LEGACY_AUTOSTART_FILENAMES: [&str; 2] = ["GoXLR Above.lnk", "GoXLR Utility.lnk"];
 
 lazy_static! {
     static ref STARTUP_PATH: Option<PathBuf> = get_startup_dir();
@@ -43,7 +45,7 @@ pub fn perform_platform_preflight() -> Result<()> {
 
     if get_utility_count() > 1 {
         error!("Daemon Process already running, Failing Preflight");
-        bail!("The GoXLR Above is already running, please stop it and try again.");
+        bail!("The Above GoXLR is already running, please stop it and try again.");
     }
 
     Ok(())
@@ -59,7 +61,7 @@ pub fn display_error(message: String) {
     let message = HSTRING::from(message);
 
     unsafe {
-        MessageBoxW(None, &message, w!("GoXLR Above"), MB_OK | MB_ICONERROR);
+        MessageBoxW(None, &message, w!("Above GoXLR"), MB_OK | MB_ICONERROR);
     }
 }
 
@@ -143,7 +145,7 @@ fn throw_notification() {
     let manager = ToastManager::new(ToastManager::POWERSHELL_AUM_ID);
 
     let mut toast = Toast::new();
-    toast.text1("GoXLR Above Daemon Terminated");
+    toast.text1("Above GoXLR Daemon Terminated");
     toast.text2("Please stop the official app before using the Utility");
     toast.audio(Audio::new(Sound::SMS));
     toast.duration(ToastDuration::Short);
@@ -153,7 +155,9 @@ fn throw_notification() {
 
 pub fn has_autostart() -> bool {
     if let Some(path) = &*STARTUP_PATH {
-        return path.join(AUTOSTART_FILENAME).exists();
+        return std::iter::once(AUTOSTART_FILENAME)
+            .chain(LEGACY_AUTOSTART_FILENAMES)
+            .any(|name| path.join(name).exists());
     }
 
     false
@@ -161,20 +165,31 @@ pub fn has_autostart() -> bool {
 
 pub fn remove_startup_link() -> Result<()> {
     if let Some(path) = &*STARTUP_PATH {
-        let file = path.join(AUTOSTART_FILENAME);
-        if !file.exists() {
-            debug!("Attempted to remove link on non-existent file");
-            return Ok(());
+        for name in std::iter::once(AUTOSTART_FILENAME).chain(LEGACY_AUTOSTART_FILENAMES) {
+            let file = path.join(name);
+            if file.exists() {
+                fs::remove_file(file)?;
+            }
         }
-
-        // Remove the file.
-        fs::remove_file(file)?;
     }
     Ok(())
 }
 
+// Older shortcuts would start a second copy at boot next to the current one
+fn remove_legacy_startup_links(path: &std::path::Path) {
+    for name in LEGACY_AUTOSTART_FILENAMES {
+        let file = path.join(name);
+        if file.exists()
+            && let Err(e) = fs::remove_file(&file)
+        {
+            warn!("Unable to remove old startup link {:?}: {}", file, e);
+        }
+    }
+}
+
 pub fn create_startup_link() -> Result<()> {
     if let Some(path) = &*STARTUP_PATH {
+        remove_legacy_startup_links(path);
         let file = path.join(AUTOSTART_FILENAME);
         if file.exists() {
             // File already exists, we're done?

@@ -3,11 +3,28 @@ Unicode True
 
 ; Before we start, lets define some variables..
 !define /ifndef PRODUCT_VERSION "0.0.0"
-!define PRODUCT_NAME "GoXLR Utility"
+!define PRODUCT_NAME "Above GoXLR"
 !define PRODUCT_PUBLISHER "Above Constraints"
 !define PRODUCT_WEBSITE "https://github.com/AboveConstraints/above-go-xlr/"
 !define PRODUCT_UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${PRODUCT_NAME}"
-!define PRODUCT_REGKEY "Software\GoXLR Utility"
+!define PRODUCT_REGKEY "Software\Above GoXLR"
+
+; The daemon's window: current name first, then names used by earlier versions.
+; Sets $0 to the window, or 0 when it isn't running.
+!macro FindDaemonWindow
+  FindWindow $0 "Above GoXLR"
+  StrCmp $0 0 0 +4
+  FindWindow $0 "GoXLR Above"
+  StrCmp $0 0 0 +2
+  FindWindow $0 "GoXLR Utility"
+!macroend
+
+; Startup shortcuts: ours, then older names (removed so only one copy starts)
+!macro RemoveStartupLinks
+  Delete "$SMPROGRAMS\Startup\${PRODUCT_NAME}.lnk"
+  Delete "$SMPROGRAMS\Startup\GoXLR Above.lnk"
+  Delete "$SMPROGRAMS\Startup\GoXLR Utility.lnk"
+!macroend
 
 ; Basic Modern User Interface 2 Setup..
 !include "MUI2.nsh"
@@ -68,8 +85,8 @@ FunctionEnd
 
 ; -- UI End
 Name "${PRODUCT_NAME} ${PRODUCT_VERSION}"
-OutFile "../Output/goxlr-utility-${PRODUCT_VERSION}.exe"
-InstallDir "$PROGRAMFILES64\GoXLR Utility"
+OutFile "../Output/above-goxlr-${PRODUCT_VERSION}.exe"
+InstallDir "$PROGRAMFILES64\Above GoXLR"
 RequestExecutionLevel admin
 ShowInstDetails show
 ShowUnInstDetails show
@@ -80,7 +97,7 @@ ShowUnInstDetails show
 Function DoInit
 ${If} ${RunningX64}
 ${Else}
-    MessageBox MB_OK|MB_ICONSTOP  "The GoXLR Utility is only available on 64bit Systems"
+    MessageBox MB_OK|MB_ICONSTOP  "${PRODUCT_NAME} is only available on 64bit Systems"
     Abort
 ${EndIf}
 
@@ -234,7 +251,7 @@ FunctionEnd
 
 Function IsUtilRunning
 ; The util spawns a window we can look for..
-FindWindow $0 "GoXLR Utility"
+!insertmacro FindDaemonWindow
 StrCmp $0 0 STOP
     ReserveFile "running-warn.ini"
     !insertmacro MUI_HEADER_TEXT "Preparing to Install" "Setup is preparing to install ${PRODUCT_NAME} on your computer."
@@ -251,18 +268,18 @@ FunctionEnd
 Var count
 !macro StopUtility un
 Function ${un}StopUtility
-DetailPrint "Checking for GoXLR Utility.."
+DetailPrint "Checking for ${PRODUCT_NAME}.."
 
-FindWindow $0 "GoXLR Utility"
+!insertmacro FindDaemonWindow
 StrCmp $0 0 END
-DetailPrint "GoXLR Utility Found, attempting to stop.."
+DetailPrint "${PRODUCT_NAME} Found, attempting to stop.."
 
 ; Util is running, send it a WM_CLOSE signal..
 SendMessage $0 ${WM_CLOSE} 0 0
 StrCpy $count 0
 
 LOOP:
-FindWindow $0 "GoXLR Utility"
+!insertmacro FindDaemonWindow
 StrCmp $0 0 ENDSLEEP
 Sleep 100
 IntOp $count $count + 1
@@ -371,18 +388,19 @@ Section "MainSection" SEC01
 
     SetShellVarContext all
     CreateDirectory "$SMPROGRAMS\$StartMenuFolder"
-    CreateShortCut "$SMPROGRAMS\$StartMenuFolder\GoXLR Utility.lnk" "$INSTDIR\goxlr-launcher.exe"
+    CreateShortCut "$SMPROGRAMS\$StartMenuFolder\${PRODUCT_NAME}.lnk" "$INSTDIR\goxlr-launcher.exe"
 
     StrCmp $AUTO_START 0 AUTO_START_OFF
         ; Switch to Current User..
         SetShellVarContext current
-        CreateShortCut "$SMPROGRAMS\Startup\GoXLR Utility.lnk" "$INSTDIR\goxlr-daemon.exe"
+        !insertmacro RemoveStartupLinks
+        CreateShortCut "$SMPROGRAMS\Startup\${PRODUCT_NAME}.lnk" "$INSTDIR\goxlr-daemon.exe"
         Goto POST_AUTO_START
 
     AUTO_START_OFF:
         ; Switch to Current User..
         SetShellVarContext current
-        Delete "$SMPROGRAMS\Startup\GoXLR Utility.lnk"
+        !insertmacro RemoveStartupLinks
 
     POST_AUTO_START:
         StrCmp $USE_APP 0 REMOVE_APP
@@ -431,7 +449,7 @@ Section Uninstall
   RMDir /r "$SMPROGRAMS\$StartMenuPath"
 
   SetShellVarContext current
-  Delete "$SMPROGRAMS\Startup\GoXLR Utility.lnk"
+  !insertmacro RemoveStartupLinks
 
   DeleteRegKey HKLM64 "${PRODUCT_UNINST_KEY}"
   DeleteRegKey HKLM64 "${PRODUCT_REGKEY}"

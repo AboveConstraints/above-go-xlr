@@ -55,8 +55,8 @@ Downloads are available on the [Releases Page](https://github.com/AboveConstrain
 the
 'Assets' header, we currently provide the following files:
 
-* `goxlr-utility-<version>.exe`, the Windows installer (x64)<sup>1</sup>
-* `goxlr-utility-<version>-arm64.exe`, the Windows installer for ARM devices<sup>1</sup>
+* `above-goxlr-<version>.exe`, the Windows installer (x64)<sup>1</sup>
+* `above-goxlr-<version>-arm64.exe`, the Windows installer for ARM devices<sup>1</sup>
 
 Above GoXLR is built and released for Windows only. The app checks this repository's releases for updates.
 
@@ -87,7 +87,7 @@ It talks to the running daemon, so the daemon must be running. Add it to your cl
 {
   "mcpServers": {
     "goxlr": {
-      "command": "C:\\Program Files\\GoXLR Utility\\goxlr-mcp.exe"
+      "command": "C:\\Program Files\\Above GoXLR\\goxlr-mcp.exe"
     }
   }
 }
