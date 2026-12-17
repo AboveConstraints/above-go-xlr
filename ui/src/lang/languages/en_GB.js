@@ -128,7 +128,8 @@ export default {
             waveform: {
                 loud: "Too Loud",
                 good: "Good",
-                gate_estimated: "Gate is Estimated"
+                gate_estimated: "Gate is Estimated",
+                preview: "Voice preview"
             },
 
             gate: {
@@ -478,6 +479,27 @@ export default {
                 accessibilityAnalysing: "Please wait, analysing sample. This process may take a couple of minutes.",
                 accessibilityAdded: "Sample {name} added to {activeButton} button in bank {activeBank}."
             }
+        },
+
+        // Above: mic presets and quick tune
+        micQuick: {
+            title: "Quick mic setup",
+            profile: "Mic profile",
+            presets: "Presets",
+            hint: "These sliders move several settings at once. The detailed controls below still work for fine-tuning.",
+            control: {
+                noise: "Cut background noise",
+                warmth: "Warmth",
+                clarity: "Clarity",
+                evenness: "Even volume",
+                sibilance: "Tame harsh S sounds",
+            },
+            preset: {
+                mv7: {name: "Shure MV7 (yours)", hint: "Your current tuned setup for the Shure MV7"},
+                broadcast: {name: "Broadcast", hint: "Radio voice: full lows, forward presence, firm compression"},
+                podcast: {name: "Podcast", hint: "Natural and open, gentle gate, light compression"},
+                streaming: {name: "Noisy room", hint: "Strong gate and tight lows for loud keyboards and rooms"},
+            },
         },
 
         // Above: card for a clicked fader / button

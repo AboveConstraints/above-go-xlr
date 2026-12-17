@@ -3,9 +3,13 @@
       <Slider :title="$t('message.microphone.gate.threshold')" :id=1 :slider-min-value=-59 :slider-max-value=0
               :text-suffix="$t('message.suffixes.decibels')" :slider-value=getThreshold() @value-changed="setValue"
               :store-path="getStorePath('threshold')"/>
-      <ExpandoBox v-if="!showWaveForm" expand_right="fa-wave-square" @expando-clicked="toggleWaveForm" />
+      <button v-if="!showWaveForm" class="preview-tile" @click="toggleWaveForm">
+        <font-awesome-icon icon="fa-solid fa-wave-square"/>
+        <span>{{ $t('message.microphone.waveform.preview') }}</span>
+      </button>
       <div v-if="showWaveForm" class="meter-wrap">
-        <AudioMeter ref="audioMeter" :active="showWaveForm" :fade_below="getAdjustedThreshold()" :show_estimated=true />
+        <AudioMeter ref="audioMeter" :active="showWaveForm" :fade_below="getAdjustedThreshold()" :show_estimated=true
+                    :width="380" :height="168"/>
         <button class="meter-close" @click="closeWaveForm" :title="$t('message.modalButtons.close')">
           <font-awesome-icon icon="fa-solid fa-xmark" />
         </button>
@@ -30,12 +34,12 @@ import Slider from "@/components/slider/Slider.vue";
 import {store} from "@/store";
 import {websocket} from "@/util/sockets";
 import ExpandoGroupContainer from "@/components/containers/ExpandoGroupContainer.vue";
-import ExpandoBox from "@/components/design/ExpandoBox.vue";
+
 import AudioMeter from "@/components/sections/mic/AudioMeter.vue";
 
 export default {
   name: "MicGate",
-  components: {AudioMeter, ExpandoBox, ExpandoGroupContainer, Slider },
+  components: {AudioMeter, ExpandoGroupContainer, Slider },
 
   data() {
     return {
@@ -182,27 +186,57 @@ export default {
   display: inline-flex;
 }
 
+.preview-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 78px;
+  border: 1px dashed var(--ag-divider);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ag-text-dim);
+  font-family: var(--ag-font);
+  font-size: var(--ag-fs-sm);
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: all var(--ag-speed) ease;
+}
+
+.preview-tile svg {
+  font-size: 18px;
+}
+
+.preview-tile:hover {
+  border-style: solid;
+  border-color: var(--ag-accent);
+  color: var(--ag-text);
+  background: color-mix(in srgb, var(--ag-accent) 8%, transparent);
+}
+
 .meter-close {
   position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 22px;
-  height: 22px;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  width: 24px;
+  height: 24px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.55);
+  background: rgba(0, 0, 0, 0.45);
   border: 1px solid var(--ag-divider);
-  border-radius: 4px;
+  border-radius: 50%;
   color: var(--ag-text-dim);
   cursor: pointer;
-  font-size: var(--ag-fs-sm);
-  transition: background-color var(--ag-speed) ease, color var(--ag-speed) ease;
+  font-size: 11px;
+  transition: all var(--ag-speed) ease;
 }
 
 .meter-close:hover {
-  background: rgba(163, 38, 41, 0.6);
   border-color: var(--ag-accent);
-  color: #fff;
+  color: var(--ag-text);
 }
 </style>

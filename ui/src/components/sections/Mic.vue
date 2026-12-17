@@ -1,6 +1,7 @@
 <template>
   <ContentContainer>
     <div class="mic-wrap">
+      <MicQuick/>
       <!-- One Simple / Advanced switch for every mic section -->
       <Segmented class="mode" :options="modeOptions" :model-value="advanced" @update:model-value="setAdvanced"
                  :label="$t('message.common.advanced')"/>
@@ -22,6 +23,7 @@ import MicExtra from "./mic/MicExtra.vue";
 import ContentContainer from "@/components/containers/ContentContainer.vue";
 import CenteredContainer from "@/components/containers/CenteredContainer.vue";
 import Segmented from "@/components/design/Segmented.vue";
+import MicQuick from "@/components/sections/mic/MicQuick.vue";
 import {store} from "@/store";
 import {websocket} from "@/util/sockets";
 
@@ -32,6 +34,7 @@ export default {
   name: "MicSections",
   components: {
     Segmented,
+    MicQuick,
     ContentContainer,
     CenteredContainer,
     MicExtra, Compressor, Equaliser, Gate},

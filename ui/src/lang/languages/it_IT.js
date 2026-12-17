@@ -104,7 +104,8 @@ export default {
             waveform: {
                 loud: "Troppo Forte",
                 good: "Giusto",
-                gate_estimated: "Il Gate è una stima"
+                gate_estimated: "Il Gate è una stima",
+                preview: "Anteprima voce"
             },
 
             gate: {
@@ -450,6 +451,27 @@ export default {
                 accessibilityAnalysing: "Attendi, analisi del campione in corso. Questo processo potrebbe richiedere fino a due minuti.",
                 accessibilityAdded: "Il campione {name} è stato aggiunto al tasto {activeButton} sulla banca {activeBank}."
             }
+        },
+
+        // Above: preset mic e regolazione rapida
+        micQuick: {
+            title: "Regolazione rapida mic",
+            profile: "Profilo mic",
+            presets: "Preset",
+            hint: "Questi cursori muovono più impostazioni insieme. I controlli dettagliati qui sotto restano per le rifiniture.",
+            control: {
+                noise: "Taglia rumore di fondo",
+                warmth: "Calore",
+                clarity: "Chiarezza",
+                evenness: "Volume costante",
+                sibilance: "Attenua le S",
+            },
+            preset: {
+                mv7: {name: "Shure MV7 (tuo)", hint: "Il tuo setup attuale per lo Shure MV7"},
+                broadcast: {name: "Radio", hint: "Voce da radio: bassi pieni, presenza in avanti, compressione decisa"},
+                podcast: {name: "Podcast", hint: "Naturale e aperto, gate leggero, compressione morbida"},
+                streaming: {name: "Stanza rumorosa", hint: "Gate forte e bassi stretti per tastiere e stanze rumorose"},
+            },
         },
 
         // Above: card for a clicked fader / button
