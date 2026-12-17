@@ -55,6 +55,9 @@ fn main() -> Result<(), Error> {
 
         let dist = ui_dir.join("dist");
         if dist.exists() {
+            // Clear old output first: Vite hashes asset names, so without this
+            // stale bundles pile up and all get embedded into the binary.
+            let _ = fs::remove_dir_all(&web_content);
             copy_dir(&dist, &web_content);
         }
     }
