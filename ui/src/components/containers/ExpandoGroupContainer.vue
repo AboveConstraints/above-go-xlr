@@ -13,6 +13,8 @@ export default {
     // 'expand'  → chevron button on the side (default, used by Mixer outputs)
     // 'toggle'  → Simple / Advanced pill in the card header (used by mic sections)
     variant: { type: String, default: 'expand' },
+    // Above: the Mic tab has one Simple/Advanced switch for all its cards
+    showToggle: { type: Boolean, default: true },
   }
 }
 </script>
@@ -22,12 +24,12 @@ export default {
   <div v-if="variant === 'toggle'" class="toggle-card">
     <div class="toggle-header">
       <span class="toggle-title">
-        <span class="toggle-title-accent">▌</span>{{ title }}
+        {{ title }}
       </span>
 
       <div class="toggle-right"><slot name="right"></slot></div>
 
-      <Segmented :options="[{ id: false, label: $t('message.common.simple') }, { id: true, label: $t('message.common.advanced') }]"
+      <Segmented v-if="showToggle" :options="[{ id: false, label: $t('message.common.simple') }, { id: true, label: $t('message.common.advanced') }]"
                  :model-value="expanded" :label="`${title} mode`"
                  @update:model-value="$emit('expando-clicked')"/>
     </div>
@@ -54,8 +56,7 @@ export default {
   flex-direction: column;
   background: linear-gradient(170deg, var(--ag-surface) 0%, var(--ag-surface-2) 100%);
   border: 1px solid var(--ag-divider);
-  border-top: 2px solid var(--ag-accent);
-  border-radius: 0 0 10px 10px;
+  border-radius: 12px;
   overflow: hidden;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35),
               inset 0 1px 0 rgba(255, 255, 255, 0.03);

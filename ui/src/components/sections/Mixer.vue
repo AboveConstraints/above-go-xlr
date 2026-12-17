@@ -1,36 +1,51 @@
 <template>
   <div class="mixer-wrap">
-    <!-- Sub-tab switcher (same pattern as LightingTab) -->
-    <div class="sections" role="tablist" :aria-label="$t('message.navigation.mixer')">
-      <button class="button" :class="{ active: activeTab === 'inputs' }"
-              role="tab" :aria-selected="activeTab === 'inputs'"
-              @click="activeTab = 'inputs'">
-        {{ $t('message.mixer.inputs') }}
-      </button>
-      <button class="button" :class="{ active: activeTab === 'outputs' }"
-              role="tab" :aria-selected="activeTab === 'outputs'"
-              @click="activeTab = 'outputs'">
-        {{ $t('message.mixer.outputs') }}
-      </button>
-    </div>
-
     <CenteredContainer>
     <!-- Inputs tab -->
     <template v-if="activeTab === 'inputs'">
       <MixAssignment v-if="submixEnabled()"/>
 
-      <GroupContainer v-if="!submixEnabled()" :title="$t('message.mixer.inputs')">
+      <GroupContainer v-if="!submixEnabled()">
+        <template #title>
+          <Segmented :options="tabOptions" v-model="activeTab" :label="$t('message.navigation.mixer')"/>
+        </template>
         <template v-if="isSubMixSupported()" #right>
           <Toggle id="submix_enabled" :model-value="submixEnabled()" @update:model-value="setSubmixEnabled"
                   :label="$t('message.mixer.submix')"/>
         </template>
-        <Slider v-for="item in inputMixer" :key="item" :id="channelNames.indexOf(item)" :title="getChannelName(item)"
-                :slider-min-value="0" :slider-max-value="255" :text-min-value="0" :text-max-value="100"
-                :text-suffix="$t('message.suffixes.percentage')" :slider-value="getValue(item)"
-                :store-path="getStorePath(item)" @value-changed="valueChange"
-        />
+        <template v-for="(item, index) in inputMixer" :key="item">
+          <div v-if="index === hardwareCount && index > 0" class="strip-gap" aria-hidden="true"></div>
+          <Slider :id="channelNames.indexOf(item)" :title="getChannelName(item)"
+                  :slider-min-value="0" :slider-max-value="255" :text-min-value="0" :text-max-value="100"
+                  :text-suffix="$t('message.suffixes.percentage')" :slider-value="getValue(item)"
+                  :store-path="getStorePath(item)" @value-changed="valueChange">
+            <template #header>
+              <div class="strip-head">
+                <span v-if="faderFor(item)" class="fader-badge" :style="{ '--fc': faderColour(item) }">
+                  F{{ faderNumber(item) }}
+                </span>
+                <span v-else class="fader-badge empty" aria-hidden="true"></span>
+                <button v-if="faderFor(item)" class="strip-name link" :title="$t('message.mixer.strip.open')"
+                        @click="openCard(item)">{{ getChannelName(item) }}</button>
+                <span v-else class="strip-name">{{ getChannelName(item) }}</span>
+              </div>
+            </template>
+            <template #footer>
+              <button v-if="faderFor(item)" class="strip-mute" :class="{ muted: isMuted(item) }"
+                      :aria-pressed="isMuted(item)"
+                      :title="isMuted(item) ? $t('message.mixer.strip.unmute') : $t('message.mixer.strip.mute')"
+                      @click="toggleMute(item)">
+                <font-awesome-icon :icon="isMuted(item) ? 'fa-solid fa-volume-xmark' : 'fa-solid fa-volume-high'"/>
+              </button>
+              <span v-else class="strip-mute placeholder" aria-hidden="true"></span>
+            </template>
+          </Slider>
+        </template>
       </GroupContainer>
-      <GroupContainer v-else :title="$t('message.mixer.inputs')">
+      <GroupContainer v-else>
+        <template #title>
+          <Segmented :options="tabOptions" v-model="activeTab" :label="$t('message.navigation.mixer')"/>
+        </template>
         <template v-if="isSubMixSupported()" #right>
           <Toggle id="submix_enabled" :model-value="submixEnabled()" @update:model-value="setSubmixEnabled"
                   :label="$t('message.mixer.submix')"/>
@@ -48,7 +63,10 @@
 
     <!-- Outputs tab -->
     <template v-if="activeTab === 'outputs'">
-      <GroupContainer :title="$t('message.mixer.outputs')">
+      <GroupContainer>
+        <template #title>
+          <Segmented :options="tabOptions" v-model="activeTab" :label="$t('message.navigation.mixer')"/>
+        </template>
         <Slider v-for="item in outputMixer" :key="item" :id="channelNames.indexOf(item)"
                 :title="getChannelName(item)" :slider-min-value="0" :slider-max-value="255"
                 :text-min-value="0" :text-max-value="100" :text-suffix="$t('message.suffixes.percentage')"
@@ -79,10 +97,11 @@ import SubmixSlider from "@/components/slider/SubmixSlider.vue";
 import CenteredContainer from "@/components/containers/CenteredContainer.vue";
 import MixAssignment from "@/components/sections/mixer/MixAssignment.vue";
 import Toggle from "@/components/design/Toggle.vue";
+import Segmented from "@/components/design/Segmented.vue";
 
 export default {
   name: "MixerTop",
-  components: {Toggle, MixAssignment, CenteredContainer, SubmixSlider, GroupContainer, ExpandoGroupContainer, Slider},
+  components: {Toggle, Segmented, MixAssignment, CenteredContainer, SubmixSlider, GroupContainer, ExpandoGroupContainer, Slider},
 
   data() {
     return {
@@ -98,6 +117,46 @@ export default {
   },
 
   methods: {
+    faderFor(channel) {
+      const status = store.getActiveDevice()?.fader_status;
+      if (!status) return undefined;
+      return ["A", "B", "C", "D"].find(f => status[f]?.channel === channel);
+    },
+
+    faderNumber(channel) {
+      return ["A", "B", "C", "D"].indexOf(this.faderFor(channel)) + 1;
+    },
+
+    faderColour(channel) {
+      // The fader's brighter colour (one of top/bottom is often near-black)
+      const colours = store.getActiveDevice()?.lighting?.faders?.[this.faderFor(channel)]?.colours;
+      if (!colours) return "var(--ag-accent)";
+      const light = hex => {
+        const n = parseInt(hex, 16);
+        return 0.2126 * (n >> 16 & 255) + 0.7152 * (n >> 8 & 255) + 0.0722 * (n & 255);
+      };
+      const best = [colours.colour_one, colours.colour_two]
+        .filter(c => /^[0-9A-Fa-f]{6}$/.test(c))
+        .sort((x, y) => light(y) - light(x))[0];
+      return best && light(best) > 30 ? `#${best}` : "var(--ag-accent)";
+    },
+
+    isMuted(channel) {
+      const state = store.getActiveDevice().fader_status[this.faderFor(channel)]?.mute_state;
+      return state !== undefined && state !== "Unmuted";
+    },
+
+    toggleMute(channel) {
+      const fader = this.faderFor(channel);
+      websocket.send_command(store.getActiveSerial(), {
+        "SetFaderMuteState": [fader, this.isMuted(channel) ? "Unmuted" : "MutedToX"]
+      });
+    },
+
+    openCard(channel) {
+      window.dispatchEvent(new CustomEvent("ag-open-device-card", {detail: this.faderFor(channel)}));
+    },
+
     getChannelName(channel) {
       return this.$t(`message.channels.${channel}`);
     },
@@ -229,6 +288,18 @@ export default {
   },
 
   computed: {
+    tabOptions() {
+      return [
+        {id: 'inputs', label: this.$t('message.mixer.inputs')},
+        {id: 'outputs', label: this.$t('message.mixer.outputs')},
+      ];
+    },
+
+    // How many of the shown input channels sit on a physical fader (they come first)
+    hardwareCount() {
+      return this.inputMixer.filter(channel => this.faderFor(channel)).length;
+    },
+
     /**
      * Orders the Inputs panel to mirror the physical device: channels currently
      * assigned to faders A, B, C, D appear first (in that order), followed by any
@@ -265,40 +336,103 @@ export default {
 </script>
 
 <style scoped>
-/* Sub-tabs: same look as the shared Segmented control */
-.sections {
-  display: flex;
-  width: fit-content;
-  margin: 0 auto 15px auto;
-  gap: 2px;
-  padding: 3px;
-  background: var(--ag-bg);
-  border: 1px solid var(--ag-divider);
-  border-radius: var(--ag-radius);
+.strip-gap {
+  width: 1px;
+  margin: 6px 8px;
+  align-self: stretch;
+  background: var(--ag-divider);
 }
-.button {
-  min-width: 90px;
-  padding: 5px 14px;
+
+.strip-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 10px;
+}
+
+.fader-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 18px;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--fc) 55%, transparent);
+  background: color-mix(in srgb, var(--fc) 14%, transparent);
+  color: var(--ag-text);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.fader-badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--fc);
+  box-shadow: 0 0 6px var(--fc);
+}
+
+.fader-badge.empty {
+  visibility: hidden;
+}
+
+.strip-name {
+  padding: 0 4px;
   border: none;
-  border-radius: var(--ag-radius-sm);
-  background: transparent;
-  color: var(--ag-text-dim);
+  background: none;
+  color: var(--ag-text);
   font-family: var(--ag-font);
   font-size: var(--ag-fs-sm);
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color var(--ag-speed) ease, color var(--ag-speed) ease;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0.8;
 }
-.button:not(.active):hover {
+
+.strip-name.link {
+  cursor: pointer;
+  border-radius: var(--ag-radius-sm);
+}
+
+.strip-name.link:hover {
+  opacity: 1;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.strip-mute {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 28px;
+  margin-top: 8px;
+  border: 1px solid var(--ag-divider);
+  border-radius: var(--ag-radius-sm);
+  background: var(--ag-bg);
+  color: var(--ag-text-dim);
+  font-size: 13px;
+  cursor: pointer;
+  transition: all var(--ag-speed) ease;
+}
+
+.strip-mute:hover {
+  color: var(--ag-text);
+  border-color: var(--ag-text-dim);
+}
+
+.strip-mute.muted {
+  border-color: var(--ag-accent);
+  background: color-mix(in srgb, var(--ag-accent) 22%, transparent);
   color: var(--ag-text);
 }
-.button.active {
-  background-color: var(--ag-accent);
-  color: #fff;
-}
-.button:focus-visible {
-  outline: 2px solid var(--ag-accent-hover);
-  outline-offset: 1px;
+
+.strip-mute.placeholder {
+  visibility: hidden;
 }
 label {
   color: var(--ag-text);

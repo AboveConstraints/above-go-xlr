@@ -14,6 +14,7 @@
            style="margin-top: 15px" :background-colour="inputBackgroundColour" :title="title"
            :disabled="disabled" @blur="$emit('blur')" :colour="textColour"
     />
+    <slot name="footer"></slot>
   </div>
 </template>
 
@@ -292,8 +293,7 @@ export default {
   padding: 12px 10px 14px;
   background: v-bind(backgroundColour);
   border: 1px solid var(--ag-divider);
-  border-bottom: 2px solid color-mix(in srgb, v-bind(rangeColour) 40%, transparent);
-  border-radius: 8px;
+  border-radius: 10px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3),
               inset 0 1px 0 rgba(255, 255, 255, 0.03);
 

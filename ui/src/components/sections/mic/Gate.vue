@@ -1,5 +1,5 @@
 <template>
-  <ExpandoGroupContainer :title="$t('message.microphone.gate.title')" @expando-clicked="toggleAdvanced" :expanded="isAdvanced()" variant="toggle">
+  <ExpandoGroupContainer :title="$t('message.microphone.gate.title')" @expando-clicked="toggleAdvanced" :expanded="isAdvanced()" variant="toggle" :show-toggle="false">
       <Slider :title="$t('message.microphone.gate.threshold')" :id=1 :slider-min-value=-59 :slider-max-value=0
               :text-suffix="$t('message.suffixes.decibels')" :slider-value=getThreshold() @value-changed="setValue"
               :store-path="getStorePath('threshold')"/>

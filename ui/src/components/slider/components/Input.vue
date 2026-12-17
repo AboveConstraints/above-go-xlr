@@ -224,9 +224,32 @@ export default {
 }
 
 /* Leave room on the right for the unit so it never overlaps the value */
+.sliderInput.has-unit {
+  justify-content: center;
+  gap: 1px;
+  border-radius: var(--ag-radius-sm);
+  background-color: v-bind(backgroundColour);
+  border: 1px solid transparent;
+  transition: border-color var(--ag-speed) ease, background-color var(--ag-speed) ease;
+}
+
+.sliderInput.has-unit:hover {
+  background-color: var(--ag-surface);
+}
+
+.sliderInput.has-unit:focus-within {
+  border-color: var(--ag-accent);
+}
+
 .sliderInput.has-unit input[type=number],
 .sliderInput.has-unit input[type=text] {
-  padding-right: 26px;
+  field-sizing: content;
+  width: auto;
+  min-width: 1ch;
+  padding: 6px 0;
+  text-align: right;
+  background: transparent;
+  border: none;
 }
 
 .sliderInput input:hover {
@@ -243,10 +266,8 @@ export default {
 
 /* Unit pinned to the right, dimmed — no more overlap with the value */
 .sliderInput .unit {
-  position: absolute;
-  right: 9px;
-  top: 50%;
-  transform: translateY(-50%);
+  position: static;
+  padding-right: 2px;
   pointer-events: none;
   user-select: none;
   color: var(--ag-text-dim);

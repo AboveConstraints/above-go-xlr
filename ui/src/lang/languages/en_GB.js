@@ -166,6 +166,11 @@ export default {
         },
 
         mixer: {
+            strip: {
+                open: "Set up this fader",
+                mute: "Mute",
+                unmute: "Unmute",
+            },
             // Box Headers
             inputs: "Inputs",
             outputs: "Outputs",

@@ -14,7 +14,7 @@
           <div aria-hidden="true" class="visualiser">
             <GoXLRVisualiser :highlighted-areas="this.visualiserHighlightAreas" @area-click="onAreaClicked"/>
           </div>
-          <p class="device-hint">{{ $t('message.deviceCard.hint') }}</p>
+          <p v-if="showDeviceHint" class="device-hint">{{ $t('message.deviceCard.hint') }}</p>
           <DeviceCard ref="deviceCard"/>
           <Tabs ref="device-tabs" variant="pill" centered @on-change="onTabChange"
                 :label="$t('message.navigation.accessibilityDeviceSection')">
@@ -191,6 +191,7 @@ export default {
 
   data() {
     return {
+      showDeviceHint: localStorage.getItem("above.deviceHintSeen") !== "true",
       visualiserHighlightAreas: [],
     }
   },
@@ -337,6 +338,15 @@ export default {
     // Above: clicking the device opens a card for that fader / the mic mute button
     loadConfigurationTab(channel = undefined) {
       this.$refs.deviceCard.open(channel === undefined ? "Cough" : channel);
+      // The hint has done its job once the device has been used
+      if (this.showDeviceHint) {
+        localStorage.setItem("above.deviceHintSeen", "true");
+        this.showDeviceHint = false;
+      }
+    },
+
+    onOpenDeviceCard(e) {
+      if (e.detail) this.$refs.deviceCard.open(e.detail);
     },
 
     loadSampleBank(bank) {
@@ -430,6 +440,11 @@ export default {
     store.onConnected(() => {
       this.loadLocale();
     });
+    window.addEventListener("ag-open-device-card", this.onOpenDeviceCard);
+  },
+
+  beforeUnmount() {
+    window.removeEventListener("ag-open-device-card", this.onOpenDeviceCard);
   }
 };
 </script>

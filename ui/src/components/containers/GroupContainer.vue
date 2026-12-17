@@ -17,11 +17,10 @@ export default {
 
 <template>
   <div class="container" :role="role" :aria-label="label || title || ''">
-    <div v-if="title || $slots.right" class="card-header">
-      <div v-if="title !== '' && title !== undefined"
-           class="title" role="heading" :aria-level="level">
-        <span class="title-accent">▌</span>{{ title }}
-      </div>
+    <div v-if="title || $slots.right || $slots.title" class="card-header">
+      <div v-if="$slots.title" class="title"><slot name="title"></slot></div>
+      <div v-else-if="title !== '' && title !== undefined"
+           class="title" role="heading" :aria-level="level">{{ title }}</div>
       <div class="right">
         <slot name="right"></slot>
       </div>
@@ -41,8 +40,7 @@ export default {
   align-items: stretch;
   background: linear-gradient(170deg, var(--ag-surface) 0%, var(--ag-surface-2) 100%);
   border: 1px solid var(--ag-divider);
-  border-top: 2px solid var(--ag-accent);
-  border-radius: 0 0 10px 10px;
+  border-radius: 12px;
   overflow: hidden;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35),
               inset 0 1px 0 rgba(255, 255, 255, 0.03);

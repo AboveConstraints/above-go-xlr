@@ -16,7 +16,7 @@ import {FontAwesomeIcon} from "@fortawesome/vue-fontawesome";
 import {
     faMicrophoneLines, faCircleQuestion, faFloppyDisk, faFileCirclePlus, faCopy, faTrash, faCheckCircle, faCheck,
     faFolder, faEllipsisVertical, faPlay, faStop, faXmark, faGear, faBookOpen, faCircleInfo, faChevronLeft,
-    faChevronRight, faPowerOff, faLink, faLinkSlash, faVolumeXmark, faMicrophoneSlash, faMusic, faTurnUp, faHeadphones,
+    faChevronRight, faPowerOff, faLink, faLinkSlash, faVolumeXmark, faVolumeHigh, faMicrophoneSlash, faMusic, faTurnUp, faHeadphones,
     faUpLong, faDownLong, faRepeat, faWaveSquare, faSquare, faSquareCheck, faDownload, faUser, faCircle, faFolderOpen, faCodeBranch, faKeyboard, faAngleRight, faWandMagicSparkles, faHeadset, faDice, faRightLeft, faHandPointer, faEyeDropper, faSliders, faArrowLeft
 } from "@fortawesome/free-solid-svg-icons";
 import {createI18n} from "vue-i18n";
@@ -25,7 +25,7 @@ import {messages} from "@/lang/config.js";
 library.add(
     faMicrophoneLines, faCircleQuestion, faFloppyDisk, faEllipsisVertical, faFileCirclePlus, faCopy, faTrash,
     faCheckCircle, faCheck, faFolder, faTrash, faPlay, faStop, faXmark, faGear, faBookOpen, faCircleInfo,
-    faChevronLeft, faChevronRight, faPowerOff, faLink, faLinkSlash, faVolumeXmark, faMicrophoneSlash, faMusic,
+    faChevronLeft, faChevronRight, faPowerOff, faLink, faLinkSlash, faVolumeXmark, faVolumeHigh, faMicrophoneSlash, faMusic,
     faTurnUp, faHeadphones, faUpLong, faDownLong, faRepeat, faWaveSquare, faSquare, faSquareCheck, faDownload, faUser,
     faCircle, faFolderOpen, faCodeBranch, faKeyboard, faAngleRight, faWandMagicSparkles, faHeadset, faDice, faRightLeft, faHandPointer, faEyeDropper, faSliders, faArrowLeft
 );

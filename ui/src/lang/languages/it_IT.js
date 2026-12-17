@@ -142,6 +142,11 @@ export default {
         },
 
         mixer: {
+            strip: {
+                open: "Configura questo fader",
+                mute: "Silenzia",
+                unmute: "Riattiva",
+            },
             // Box Headers
             inputs: "Ingressi",
             outputs: "Uscite",

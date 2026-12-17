@@ -1,5 +1,5 @@
 <template>
-  <ExpandoGroupContainer :title="$t('message.microphone.compressor.title')" @expando-clicked="toggleAdvanced()" :expanded="isAdvanced()" variant="toggle">
+  <ExpandoGroupContainer :title="$t('message.microphone.compressor.title')" @expando-clicked="toggleAdvanced()" :expanded="isAdvanced()" variant="toggle" :show-toggle="false">
     <Slider v-show="!isAdvanced()" :title="$t('message.microphone.compressor.amount')" :slider-min-value=0
             :slider-max-value=100 text-suffix="" :slider-value="getAmount()" @value-changed="updateAmount"
             :store-path="getAmountStorePath()"/>

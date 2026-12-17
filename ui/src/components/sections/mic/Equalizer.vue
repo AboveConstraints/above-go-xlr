@@ -1,5 +1,5 @@
 <template>
-  <ExpandoGroupContainer :title="$t('message.microphone.equaliser.title')" @expando-clicked="toggleAdvanced()" :expanded="isAdvanced()" variant="toggle">
+  <ExpandoGroupContainer :title="$t('message.microphone.equaliser.title')" @expando-clicked="toggleAdvanced()" :expanded="isAdvanced()" variant="toggle" :show-toggle="false">
     <template #right>
       <div v-show="isAdvanced()" style="margin-bottom: 8px;">
         <button class="reset" @click="resetEqValues()">{{ $t('message.microphone.equaliser.reset') }}</button>
