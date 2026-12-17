@@ -1,6 +1,6 @@
 <template>
   <div class="rail-wrap">
-    <nav class="profile-rail" :aria-label="$t('message.navigation.accessibilityProfileSection')">
+    <nav class="profile-rail" @mouseleave="supportOpen = false" :aria-label="$t('message.navigation.accessibilityProfileSection')">
       <!-- Brand -->
       <div class="rail-head">
         <img class="rail-logo" src="@/assets/above-logo.png" alt="Above" />
@@ -45,12 +45,21 @@
       <!-- Footer: utility Settings (gear) pinned at the bottom -->
       <div class="rail-foot">
         <!-- Help and info sit with Settings, apart from the actions above -->
-        <div class="rail-group rail-system">
+        <button class="rail-item support-toggle" :aria-expanded="supportOpen" @click="supportOpen = !supportOpen">
+          <span class="rail-icon"><font-awesome-icon icon="fa-solid fa-headset"/></span>
+          <span class="rail-label">{{ $t('message.system.rail.support') }}</span>
+          <span class="rail-label chevron" :class="{ open: supportOpen }">
+            <font-awesome-icon icon="fa-solid fa-angle-right"/>
+          </span>
+        </button>
+        <div v-show="supportOpen" class="rail-group rail-system support-items">
           <HelpButton />
           <AboutButton />
           <LicenseButton />
         </div>
-        <SettingsButton />
+        <div class="rail-settings">
+          <SettingsButton />
+        </div>
       </div>
     </nav>
 
@@ -99,6 +108,7 @@ export default {
 
   data() {
     return {
+      supportOpen: false,
       activeComponent: null,
       activeLabel: "",
       activeIcon: "fa-solid fa-folder",
@@ -272,6 +282,27 @@ export default {
   margin-top: 8px;
   padding-top: 8px;
   border-top: 1px solid var(--ag-divider);
+}
+
+.rail-settings {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--ag-divider);
+}
+
+.support-toggle .chevron {
+  margin-left: auto;
+  padding-right: 10px;
+  font-size: 11px;
+  transition: transform var(--ag-speed) ease, opacity 120ms ease;
+}
+
+.support-toggle .chevron.open {
+  transform: rotate(90deg);
+}
+
+.support-items :deep(.img-section) {
+  font-size: 15px;
 }
 
 /* ---- Items: own entries and the System BigButtons share one layout ---- */
