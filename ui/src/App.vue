@@ -14,6 +14,35 @@ export default {
 </script>
 
 <style>
+/* Above: scrollbars in the accent colour */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ag-accent) 70%, transparent) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ag-accent) 70%, transparent) padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ag-accent) padding-box;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap");
 
 /* ===== Above Constraints design tokens ===== */

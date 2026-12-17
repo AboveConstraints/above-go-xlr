@@ -22,6 +22,7 @@ strip goxlr-utility/target/$TARGET/release/goxlr-client
 strip goxlr-utility/target/$TARGET/release/goxlr-daemon
 strip goxlr-utility/target/$TARGET/release/goxlr-launcher
 strip goxlr-utility/target/$TARGET/release/goxlr-defaults
+strip goxlr-utility/target/$TARGET/release/goxlr-mcp
 strip goxlr-utility/target/$TARGET/release/goxlr-initialiser
 strip goxlr-utility/target/$TARGET/release/goxlr-utility-ui
 
@@ -32,6 +33,7 @@ cp goxlr-utility/target/$TARGET/release/goxlr-client package/
 cp goxlr-utility/target/$TARGET/release/goxlr-daemon package/
 cp goxlr-utility/target/$TARGET/release/goxlr-launcher package/
 cp goxlr-utility/target/$TARGET/release/goxlr-defaults package/
+cp goxlr-utility/target/$TARGET/release/goxlr-mcp package/
 cp goxlr-utility/target/$TARGET/release/goxlr-initialiser package/
 cp goxlr-utility/target/$TARGET/release/goxlr-utility-ui package/
 

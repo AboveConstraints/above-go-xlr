@@ -87,6 +87,7 @@ pub async fn spawn_http_server(
             .service(get_scribble)
             .service(get_path)
             .service(upload_firmware)
+            .service(upload_soundboard)
             .default_service(web::to(default))
     })
     .bind((settings.bind_address.clone(), settings.port));
@@ -522,6 +523,94 @@ async fn upload_firmware(
         Ok(_) => HttpResponse::Ok().body(serde_json::to_string(&DaemonResponse::Ok).unwrap()),
         Err(e) => HttpResponse::InternalServerError().body(format!("Error Occurred: {e}")),
     }
+}
+
+// Above: add a sound to the soundboard (saved to <samples>/Soundboard).
+// Returns the file's path relative to the samples folder.
+#[post("/soundboard-upload")]
+async fn upload_soundboard(
+    mut payload: Multipart,
+    app_data: Data<RwLock<AppData>>,
+) -> HttpResponse {
+    const MAX_BYTES: usize = 50 * 1024 * 1024;
+    const EXTENSIONS: [&str; 4] = ["wav", "mp3", "ogg", "flac"];
+
+    let directory = {
+        let data = app_data.read().await;
+        data.file_paths.samples.join("Soundboard")
+    };
+
+    let mut field = match payload.next().await {
+        Some(Ok(field)) => field,
+        Some(Err(e)) => {
+            return HttpResponse::BadRequest().body(format!("Error processing multipart: {e}"));
+        }
+        None => return HttpResponse::BadRequest().body("No file found in request"),
+    };
+
+    // Only keep a plain file name: no folders, no odd characters
+    let original = field
+        .content_disposition()
+        .and_then(|cd| cd.get_filename())
+        .unwrap_or("sound.wav")
+        .to_string();
+    let original = original.rsplit(['/', '\\']).next().unwrap_or("sound.wav");
+    let (stem, extension) = match original.rsplit_once('.') {
+        Some((stem, ext)) => (stem.to_string(), ext.to_lowercase()),
+        None => (original.to_string(), String::new()),
+    };
+    if !EXTENSIONS.contains(&extension.as_str()) {
+        return HttpResponse::BadRequest().body("Only WAV, MP3, OGG and FLAC files can be added");
+    }
+    let mut stem: String = stem
+        .chars()
+        .map(|c| {
+            if c.is_alphanumeric() || matches!(c, ' ' | '-' | '_' | '(' | ')') {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect::<String>()
+        .trim()
+        .to_string();
+    if stem.is_empty() {
+        stem = String::from("sound");
+    }
+    stem.truncate(80);
+
+    if let Err(e) = fs::create_dir_all(&directory) {
+        return HttpResponse::InternalServerError().body(format!("Unable to create folder: {e}"));
+    }
+
+    // Never overwrite: "Name (2).wav", "Name (3).wav", ...
+    let mut file_name = format!("{stem}.{extension}");
+    let mut counter = 2;
+    while directory.join(&file_name).exists() {
+        file_name = format!("{stem} ({counter}).{extension}");
+        counter += 1;
+    }
+    let target = directory.join(&file_name);
+
+    let mut bytes: Vec<u8> = Vec::new();
+    while let Some(chunk) = field.next().await {
+        match chunk {
+            Ok(data) => {
+                if bytes.len() + data.len() > MAX_BYTES {
+                    return HttpResponse::PayloadTooLarge().body("Sound files can be up to 50 MB");
+                }
+                bytes.extend_from_slice(&data);
+            }
+            Err(e) => return HttpResponse::BadRequest().body(format!("Error reading file: {e}")),
+        }
+    }
+
+    if let Err(e) = fs::write(&target, &bytes) {
+        return HttpResponse::InternalServerError().body(format!("Unable to save file: {e}"));
+    }
+
+    info!("Soundboard: added {:?}", target);
+    HttpResponse::Ok().json(format!("Soundboard/{file_name}"))
 }
 
 async fn default(req: HttpRequest) -> HttpResponse {

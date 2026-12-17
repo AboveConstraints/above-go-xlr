@@ -17,7 +17,7 @@ import {
     faMicrophoneLines, faCircleQuestion, faFloppyDisk, faFileCirclePlus, faCopy, faTrash, faCheckCircle, faCheck,
     faFolder, faEllipsisVertical, faPlay, faStop, faXmark, faGear, faBookOpen, faCircleInfo, faChevronLeft,
     faChevronRight, faPowerOff, faLink, faLinkSlash, faVolumeXmark, faVolumeHigh, faMicrophoneSlash, faMusic, faTurnUp, faHeadphones,
-    faUpLong, faDownLong, faRepeat, faWaveSquare, faSquare, faSquareCheck, faDownload, faUser, faCircle, faFolderOpen, faCodeBranch, faKeyboard, faAngleRight, faWandMagicSparkles, faHeadset, faDice, faRightLeft, faHandPointer, faEyeDropper, faSliders, faArrowLeft
+    faUpLong, faDownLong, faRepeat, faWaveSquare, faSquare, faSquareCheck, faDownload, faUser, faCircle, faFolderOpen, faCodeBranch, faKeyboard, faAngleRight, faWandMagicSparkles, faHeadset, faDice, faRightLeft, faHandPointer, faEyeDropper, faSliders, faArrowLeft, faPalette, faAngleDown, faLayerGroup, faArrowRight, faMagnifyingGlass, faPlus, faPen, faEyeSlash
 } from "@fortawesome/free-solid-svg-icons";
 import {createI18n} from "vue-i18n";
 import {messages} from "@/lang/config.js";
@@ -27,7 +27,7 @@ library.add(
     faCheckCircle, faCheck, faFolder, faTrash, faPlay, faStop, faXmark, faGear, faBookOpen, faCircleInfo,
     faChevronLeft, faChevronRight, faPowerOff, faLink, faLinkSlash, faVolumeXmark, faVolumeHigh, faMicrophoneSlash, faMusic,
     faTurnUp, faHeadphones, faUpLong, faDownLong, faRepeat, faWaveSquare, faSquare, faSquareCheck, faDownload, faUser,
-    faCircle, faFolderOpen, faCodeBranch, faKeyboard, faAngleRight, faWandMagicSparkles, faHeadset, faDice, faRightLeft, faHandPointer, faEyeDropper, faSliders, faArrowLeft
+    faCircle, faFolderOpen, faCodeBranch, faKeyboard, faAngleRight, faWandMagicSparkles, faHeadset, faDice, faRightLeft, faHandPointer, faEyeDropper, faSliders, faArrowLeft, faPalette, faAngleDown, faLayerGroup, faArrowRight, faMagnifyingGlass, faPlus, faPen, faEyeSlash
 );
 
 

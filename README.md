@@ -45,6 +45,29 @@ installed you don't need to do anything, otherwise download the latest drivers f
 * [Home Assistant](https://github.com/timmo001/homeassistant-integration-goxlr-utility) - A plugin that lets you tie the
   GoXLR into your home automation (Thanks timmmo!)
 
+### AI assistants (MCP)
+
+Above GoXLR ships `goxlr-mcp`, a [Model Context Protocol](https://modelcontextprotocol.io) server, so an AI assistant
+(Claude Desktop, Claude Code or any other MCP client) can read your GoXLR and tweak it for you: mic tuning (gate,
+compressor, EQ, de-esser, gain), presets, colours, volumes, fader mutes and profiles. Ask things like *"my voice
+sounds thin, warm it up a bit"* or *"make the faders match my overlay, #7C3AED"*.
+
+It talks to the running daemon, so the daemon must be running. Add it to your client's MCP config:
+
+```json
+{
+  "mcpServers": {
+    "goxlr": {
+      "command": "C:\\Program Files\\GoXLR Utility\\goxlr-mcp.exe"
+    }
+  }
+}
+```
+
+On Linux and macOS use `goxlr-mcp` (or the full path to it). With Claude Code:
+`claude mcp add goxlr -- goxlr-mcp`. Options: `--device <serial>` to pick a GoXLR when several are connected, and
+`--http <url>` to reach a daemon over HTTP instead of the local socket.
+
 ## Getting Started
 
 Once installed, you can launch the Utility using the `GoXLR Utility` item in your Applications Menu, this will launch

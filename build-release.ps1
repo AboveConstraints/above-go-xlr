@@ -36,7 +36,7 @@ cargo build --release
 Write-Host "      Rust built OK`n" -ForegroundColor Green
 
 # Summary
-$exes = @("goxlr-daemon.exe","goxlr-launcher.exe","goxlr-client.exe","goxlr-defaults.exe")
+$exes = @("goxlr-daemon.exe","goxlr-launcher.exe","goxlr-client.exe","goxlr-defaults.exe","goxlr-mcp.exe")
 Write-Host "==> Output files:" -ForegroundColor Cyan
 foreach ($exe in $exes) {
     $path = "$root\target\release\$exe"

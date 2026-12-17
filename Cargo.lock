@@ -2201,6 +2201,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "goxlr-mcp"
+version = "1.4.0"
+dependencies = [
+ "anyhow",
+ "goxlr-ipc",
+ "interprocess",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "goxlr-profile-loader"
 version = "1.4.0"
 dependencies = [

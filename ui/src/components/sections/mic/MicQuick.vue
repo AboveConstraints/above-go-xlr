@@ -1,50 +1,60 @@
 <template>
   <section v-if="device" class="mic-quick" :aria-label="$t('message.micQuick.title')">
-    <!-- Row 1: profile switcher + presets -->
-    <div class="top">
-      <label class="profile">
-        <font-awesome-icon icon="fa-solid fa-microphone-lines"/>
-        <span class="sr">{{ $t('message.micQuick.profile') }}</span>
-        <select :value="activeProfile" @change="e => loadProfile(e.target.value)">
-          <option v-for="name in profiles" :key="name" :value="name">{{ name }}</option>
-        </select>
-      </label>
+    <!-- Starting points -->
+    <div class="presets" role="group" :aria-label="$t('message.micQuick.presets')">
+      <button class="preset" :class="{ on: !activePreset }" :aria-pressed="!activePreset"
+              :disabled="!activePreset && !customSaved" @click="applyCustom">
+        <span class="preset-head">
+          <span class="preset-name">{{ $t('message.micQuick.custom') }}</span>
+          <font-awesome-icon v-if="!activePreset" class="check" icon="fa-solid fa-check"/>
+        </span>
+      </button>
+      <button v-for="preset in presets" :key="preset.id" class="preset" :class="{ on: activePreset === preset.id }"
+              :aria-pressed="activePreset === preset.id" @click="applyPreset(preset)">
+        <span class="preset-head">
+          <span class="preset-name">{{ $t(`message.micQuick.preset.${preset.id}.name`) }}</span>
+          <font-awesome-icon v-if="activePreset === preset.id" class="check" icon="fa-solid fa-check"/>
+        </span>
+      </button>
+    </div>
 
-      <div class="presets" role="group" :aria-label="$t('message.micQuick.presets')">
-        <button v-for="preset in presets" :key="preset.id" class="preset" :class="{ on: activePreset === preset.id }"
-                :aria-pressed="activePreset === preset.id" :title="$t(`message.micQuick.preset.${preset.id}.hint`)"
-                @click="applyPreset(preset)">
-          {{ $t(`message.micQuick.preset.${preset.id}.name`) }}
-        </button>
+    <!-- Plain-language controls -->
+    <div class="controls">
+      <div v-for="control in controls" :key="control.id" class="control">
+        <div class="control-text">
+          <span class="control-name">{{ $t(`message.micQuick.control.${control.id}.name`) }}</span>
+          <span class="control-desc">{{ $t(`message.micQuick.control.${control.id}.desc`) }}</span>
+        </div>
+        <div class="control-slider">
+          <span class="end">{{ $t(`message.micQuick.control.${control.id}.low`) }}</span>
+          <input type="range" min="0" max="100" :value="values[control.id]"
+                 :style="{ '--fill': values[control.id] + '%' }"
+                 :aria-label="$t(`message.micQuick.control.${control.id}.name`)"
+                 @input="e => preview(control, +e.target.value)" @change="e => commit(control, +e.target.value)"/>
+          <span class="end">{{ $t(`message.micQuick.control.${control.id}.high`) }}</span>
+        </div>
       </div>
     </div>
 
-    <!-- Row 2: plain-language sliders; the detailed faders stay below -->
-    <div class="tune">
-      <RangeRow v-for="control in controls" :key="control.id" class="tune-row"
-                :label="$t(`message.micQuick.control.${control.id}`)" suffix="%" :min="0" :max="100"
-                :model-value="values[control.id]" @update:model-value="v => preview(control, v)"
-                @change="v => commit(control, v)"/>
-    </div>
     <p class="hint">{{ $t('message.micQuick.hint') }}</p>
   </section>
 </template>
 
 <script>
-import RangeRow from "@/components/design/RangeRow.vue";
 import {store} from "@/store";
-import {websocket} from "@/util/sockets";
-import {applyTuning, currentTuning, matchesPreset, MIC_PRESETS, QUICK_CONTROLS} from "@/util/micTuning";
+import {
+  applyTuning, currentTuning, loadCustomTuning, matchesPreset, MIC_PRESETS, QUICK_CONTROLS, saveCustomTuning,
+} from "@/util/micTuning";
 
 export default {
   name: "MicQuick",
-  components: {RangeRow},
 
   data() {
     return {
       presets: MIC_PRESETS,
       controls: QUICK_CONTROLS,
       dragging: {},   // control id -> value while the user is dragging
+      customSaved: Boolean(loadCustomTuning()),
       timers: {},
     };
   },
@@ -52,12 +62,6 @@ export default {
   computed: {
     device() {
       return store.getActiveDevice();
-    },
-    profiles() {
-      return store.getMicProfileFiles() || [];
-    },
-    activeProfile() {
-      return this.device.mic_profile_name;
     },
     tuning() {
       return currentTuning();
@@ -75,12 +79,19 @@ export default {
   },
 
   methods: {
-    loadProfile(name) {
-      websocket.send_command(store.getActiveSerial(), {LoadMicProfile: [name, true]});
+    applyPreset(preset) {
+      // Leaving your own settings: remember them so "Custom" can bring them back
+      if (!this.activePreset) {
+        saveCustomTuning(this.tuning);
+        this.customSaved = true;
+      }
+      applyTuning(preset);
     },
 
-    applyPreset(preset) {
-      applyTuning(preset);
+    applyCustom() {
+      if (!this.activePreset) return;
+      const custom = loadCustomTuning();
+      if (custom) applyTuning(custom);
     },
 
     // Live while dragging (throttled), final value on release
@@ -95,6 +106,8 @@ export default {
     },
 
     commit(control, value) {
+      // Moving a slider makes these your own settings again
+      this.customSaved = true;
       applyTuning(control.to(value));
       const next = {...this.dragging};
       delete next[control.id];
@@ -106,96 +119,159 @@ export default {
 
 <style scoped>
 .mic-quick {
-  width: min(100%, 980px);
-  margin: 0 auto 16px;
-  padding: 14px 16px 10px;
-  border: 1px solid var(--ag-divider);
-  border-radius: 12px;
-  background: linear-gradient(170deg, var(--ag-surface) 0%, var(--ag-surface-2) 100%);
-  box-sizing: border-box;
-}
-
-.top {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 18px;
+  width: min(100%, 860px);
 }
 
-.profile {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--ag-text-dim);
-}
-
-.profile select {
-  height: 32px;
-  padding: 0 10px;
-  border: 1px solid var(--ag-divider);
-  border-radius: var(--ag-radius-sm);
-  background: var(--ag-bg);
-  color: var(--ag-text);
-  font-family: var(--ag-font);
-  font-size: var(--ag-fs-md);
-  font-weight: 600;
-  outline: none;
-}
-
-.profile select:focus {
-  border-color: var(--ag-accent);
-}
-
-.sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-}
-
+/* ---- presets */
 .presets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-left: auto;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
 }
 
 .preset {
-  height: 30px;
-  padding: 0 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 12px 16px;
   border: 1px solid var(--ag-divider);
-  border-radius: 999px;
-  background: var(--ag-bg);
-  color: var(--ag-text-dim);
+  border-radius: 12px;
+  background: var(--ag-surface);
+  color: var(--ag-text);
   font-family: var(--ag-font);
-  font-size: var(--ag-fs-sm);
-  font-weight: 600;
+  text-align: left;
   cursor: pointer;
-  transition: all var(--ag-speed) ease;
+  transition: border-color var(--ag-speed) ease, background-color var(--ag-speed) ease;
 }
 
-.preset:hover {
-  color: var(--ag-text);
+.preset:disabled {
+  cursor: default;
+}
+
+.preset:hover:not(:disabled) {
   border-color: var(--ag-text-dim);
 }
 
 .preset.on {
   border-color: var(--ag-accent);
-  background: var(--ag-accent);
-  color: #fff;
+  background: color-mix(in srgb, var(--ag-accent) 10%, var(--ag-surface));
 }
 
-.tune {
+.preset-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.preset-name {
+  font-size: var(--ag-fs-md);
+  font-weight: 700;
+}
+
+.check {
+  color: var(--ag-accent);
+  font-size: 12px;
+}
+
+
+/* ---- controls */
+.controls {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--ag-divider);
+  border-radius: 12px;
+  background: var(--ag-surface);
+  overflow: hidden;
+}
+
+.control {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 6px 22px;
-  margin-top: 14px;
+  grid-template-columns: minmax(200px, 1fr) minmax(260px, 1.3fr);
+  align-items: center;
+  gap: 24px;
+  padding: 14px 18px;
+}
+
+.control + .control {
+  border-top: 1px solid var(--ag-divider);
+}
+
+.control-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.control-name {
+  color: var(--ag-text);
+  font-size: var(--ag-fs-md);
+  font-weight: 700;
+}
+
+.control-desc {
+  color: var(--ag-text-dim);
+  font-size: var(--ag-fs-sm);
+  line-height: 1.35;
+}
+
+.control-slider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.end {
+  flex: 0 0 64px;
+  color: var(--ag-text-dim);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.end:last-child {
+  text-align: right;
+}
+
+input[type=range] {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--ag-accent) var(--fill), var(--ag-bg) var(--fill));
+  -webkit-appearance: none;
+  appearance: none;
+  outline: none;
+  cursor: pointer;
+}
+
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid var(--ag-accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ag-accent) 18%, transparent);
+}
+
+input[type=range]:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--ag-accent) 40%, transparent);
 }
 
 .hint {
-  margin: 8px 0 0;
+  margin: -6px 0 0;
   color: var(--ag-text-dim);
-  font-size: 11.5px;
+  font-size: var(--ag-fs-sm);
+  text-align: center;
+}
+
+@media (max-width: 720px) {
+  .control {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
 }
 </style>

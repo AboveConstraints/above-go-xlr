@@ -4,6 +4,10 @@
       <font-awesome-icon icon="fa-solid fa-check"/>
       <span>{{ $t('message.saveStatus.saved') }}</span>
     </template>
+    <template v-else-if="state === 'waiting'">
+      <font-awesome-icon icon="fa-solid fa-layer-group"/>
+      <span>{{ $t('message.saveStatus.waiting') }}</span>
+    </template>
     <template v-else-if="state === 'saving'">
       <span class="spinner" aria-hidden="true"></span>
       <span>{{ $t('message.saveStatus.saving') }}</span>
@@ -31,7 +35,9 @@ export default {
     },
     state() {
       if (!this.device.profile_dirty) return "saved";
-      return this.device.autosave ? "saving" : "unsaved";
+      if (!this.device.autosave) return "unsaved";
+      // Autosave holds off while the second fader layer is on the device
+      return this.device.fader_layer_active ? "waiting" : "saving";
     },
   },
 
@@ -47,10 +53,6 @@ export default {
 
 <style scoped>
 .save-status {
-  position: fixed;
-  top: 12px;
-  right: 18px;
-  z-index: 30;
   display: inline-flex;
   align-items: center;
   gap: 8px;

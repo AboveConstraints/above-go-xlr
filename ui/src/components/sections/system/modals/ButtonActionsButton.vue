@@ -29,12 +29,9 @@
             <label v-for="fader in faderIds" :key="fader" class="strip">
               <span class="light" :style="{ background: faderColour(fader) }"></span>
               <span class="label">{{ $t('message.system.buttonActions.fader', { n: faderIds.indexOf(fader) + 1 }) }}</span>
-              <select class="select" :value="faderChannel(fader)" :disabled="layerActive"
-                      @change="e => setMainFader(fader, e.target.value)">
-                <option v-for="option in mainChannelOptions" :key="option" :value="option">
-                  {{ mainOptionLabel(fader, option) }}
-                </option>
-              </select>
+              <Dropdown class="select" :model-value="faderChannel(fader)" :disabled="layerActive"
+                        :options="mainChannelOptions.map(o => ({ id: o, label: mainOptionLabel(fader, o) }))"
+                        @change="v => setMainFader(fader, v)"/>
             </label>
           </div>
         </Accordion>
@@ -65,13 +62,10 @@
             <div class="row">
               <Toggle :model-value="binding(button.id).enabled" :label="$t('message.system.buttonActions.enable')"
                       @update:model-value="v => updateBinding(button.id, b => b.enabled = v)"/>
-              <select class="select" :value="actionKind(button.id)"
-                      :aria-label="`${button.label}: ${$t('message.system.buttonActions.action')}`"
-                      @change="e => setActionKind(button.id, e.target.value)">
-                <option v-for="kind in actionKinds" :key="kind" :value="kind">
-                  {{ $t(`message.system.buttonActions.actions.${kind}`) }}
-                </option>
-              </select>
+              <Dropdown class="select" :model-value="actionKind(button.id)"
+                        :aria-label="`${button.label}: ${$t('message.system.buttonActions.action')}`"
+                        :options="actionKinds.map(k => ({ id: k, label: $t(`message.system.buttonActions.actions.${k}`) }))"
+                        @change="v => setActionKind(button.id, v)"/>
             </div>
 
             <div v-if="actionKind(button.id) === 'PressShortcut'">
@@ -97,12 +91,9 @@
               <label v-for="(channel, i) in config.layer.channels" :key="i" class="strip">
                 <span class="light" :style="{ background: '#' + config.layer.colour }"></span>
                 <span class="label">{{ $t('message.system.buttonActions.fader', { n: i + 1 }) }}</span>
-                <select class="select" :value="channel" @change="e => setLayerChannel(i, e.target.value)">
-                  <option v-for="option in layerChannelOptions" :key="option" :value="option"
-                          :disabled="option !== channel && config.layer.channels.includes(option)">
-                    {{ $t(`message.channels.${option}`) }}
-                  </option>
-                </select>
+                <Dropdown class="select" :model-value="channel" @change="v => setLayerChannel(i, v)"
+                          :options="layerChannelOptions.map(o => ({ id: o, label: $t(`message.channels.${o}`),
+                                                                    disabled: o !== channel && config.layer.channels.includes(o) }))"/>
               </label>
             </div>
             <label class="row">
@@ -118,10 +109,9 @@
             <div class="strips">
               <label v-for="(pad, i) in config.soundboard_pads" :key="i" class="strip">
                 <span class="label">{{ $t('message.system.buttonActions.pad', { n: i + 1 }) }}</span>
-                <select class="select" :value="pad || ''" @change="e => setPad(i, e.target.value)">
-                  <option value="">{{ $t('message.system.buttonActions.noSound') }}</option>
-                  <option v-for="file in sampleFiles" :key="file" :value="file">{{ displayName(file) }}</option>
-                </select>
+                <Dropdown class="select" :model-value="pad || ''" @change="v => setPad(i, v)"
+                          :options="[{ id: '', label: $t('message.system.buttonActions.noSound') },
+                                     ...sampleFiles.map(f => ({ id: f, label: displayName(f) }))]"/>
               </label>
             </div>
           </Accordion>
@@ -137,6 +127,7 @@ import AccessibleModal from "@/components/design/modal/AccessibleModal.vue";
 import Toggle from "@/components/design/Toggle.vue";
 import Segmented from "@/components/design/Segmented.vue";
 import Accordion from "@/components/design/Accordion.vue";
+import Dropdown from "@/components/design/Dropdown.vue";
 import {store} from "@/store";
 import {websocket} from "@/util/sockets";
 
@@ -147,7 +138,7 @@ const FADERS = ["A", "B", "C", "D"];
 
 export default {
   name: "ButtonActionsButton",
-  components: {BigButton, AccessibleModal, Toggle, Segmented, Accordion},
+  components: {BigButton, AccessibleModal, Toggle, Segmented, Accordion, Dropdown},
 
   data() {
     return {
@@ -429,11 +420,16 @@ h3 {
   box-shadow: 0 0 6px rgba(255, 255, 255, 0.08);
 }
 
-.select:disabled {
-  opacity: 0.5;
+.select {
+  width: 100%;
+  min-width: 0;
 }
 
-.select,
+.row .select {
+  width: auto;
+  flex: 0 1 220px;
+}
+
 .text {
   min-width: 0;
   padding: 5px 8px;
@@ -445,7 +441,6 @@ h3 {
   font-size: var(--ag-fs-md);
 }
 
-.select:focus,
 .text:focus {
   outline: none;
   border-color: var(--ag-accent);

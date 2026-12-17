@@ -1,5 +1,8 @@
 <script>
+import Dropdown from "@/components/design/Dropdown.vue";
+
 export default {
+  components: {Dropdown},
   emits: ['check-change', 'select-change'],
 
   name: "PowerBooleanListSetting",
@@ -20,7 +23,7 @@ export default {
 
   methods: {
     selectedValue() {
-      return this.$refs.selection.value;
+      return this.selected;
     },
 
     onCheckChange() {
@@ -28,9 +31,9 @@ export default {
       this.$emit('check-change', !this.enabled);
     },
 
-    onSelectChange(e) {
-      this.selected = e.target.value;
-      this.$emit('select-change', e.target.value);
+    onSelectChange(value) {
+      this.selected = value;
+      this.$emit('select-change', value);
     },
   },
 
@@ -64,11 +67,8 @@ export default {
     <div class="label" @click="onCheckChange">{{ label }}</div>
 
     <div class="input">
-      <select ref="selection" @change="onSelectChange">
-        <option v-for="option of options" :key="option.key" :value="option.key" :selected="option.key === selected">
-          {{ option.value }}
-        </option>
-      </select>
+      <Dropdown :model-value="selected" :aria-label="label" @change="onSelectChange"
+                :options="options.map(o => ({ id: o.key, label: o.value }))"/>
     </div>
   </div>
 </template>
@@ -103,21 +103,7 @@ export default {
   margin: auto;
 }
 
-.input select {
-  text-align: right;
-  border: 0;
-  background-color: transparent;
-  font-family: var(--ag-font);
-  color: var(--ag-text-dim);
-}
-
-.input select:hover {
-  color: var(--ag-text);
-  cursor: pointer;
-}
-
-.input select option {
-  background-color: var(--ag-surface-2);
-  text-align: left;
+.input .dd {
+  min-width: 170px;
 }
 </style>

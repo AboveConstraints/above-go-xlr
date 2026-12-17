@@ -673,7 +673,7 @@ static SOUNDBOARD: std::sync::Mutex<Vec<SoundboardEntry>> = std::sync::Mutex::ne
 static SOUNDBOARD_NEXT_ID: AtomicU64 = AtomicU64::new(0);
 static SOUNDBOARD_GENERATION: AtomicU64 = AtomicU64::new(0);
 
-pub fn play_soundboard_file(name: String, file: PathBuf) -> Result<()> {
+pub fn play_soundboard_file(name: String, file: PathBuf, volume: u8) -> Result<()> {
     if !file.is_file() {
         bail!("Soundboard file not found: {:?}", file);
     }
@@ -688,7 +688,10 @@ pub fn play_soundboard_file(name: String, file: PathBuf) -> Result<()> {
     };
 
     info!("Soundboard: playing {:?} -> {}", file, device);
-    let mut player = Player::new(&file, Some(device), None, None, None, None)?;
+    // Per-sound volume (0-100) as a linear gain
+    let gain = (volume.min(100) as f64) / 100.0;
+    let gain = if gain >= 0.999 { None } else { Some(gain) };
+    let mut player = Player::new(&file, Some(device), None, None, None, gain)?;
 
     let id = SOUNDBOARD_NEXT_ID.fetch_add(1, Ordering::Relaxed);
     if let Ok(mut active) = SOUNDBOARD.lock() {

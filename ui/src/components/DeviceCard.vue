@@ -36,9 +36,7 @@
           </div>
           <label class="select-row">
             <span>{{ $t('message.deviceCard.muteTo') }}</span>
-            <select :value="activeMuteBehaviour" @change="e => setMuteFunction(e.target.value)">
-              <option v-for="b in muteBehaviours" :key="b.id" :value="b.id" :disabled="b.disabled">{{ b.label }}</option>
-            </select>
+            <Dropdown :model-value="activeMuteBehaviour" :options="muteBehaviours" @change="setMuteFunction"/>
           </label>
           <p v-if="holdAction" class="hint">{{ $t('message.deviceCard.holdAction', { action: holdAction }) }}</p>
         </section>
@@ -54,9 +52,8 @@
         <section>
           <label class="select-row">
             <span>{{ $t('message.deviceCard.muteTo') }}</span>
-            <select :value="coughMuteType" @change="e => send({ SetCoughMuteFunction: e.target.value })">
-              <option v-for="b in coughMuteBehaviours" :key="b.id" :value="b.id">{{ b.label }}</option>
-            </select>
+            <Dropdown :model-value="coughMuteType" :options="coughMuteBehaviours"
+                      @change="v => send({ SetCoughMuteFunction: v })"/>
           </label>
         </section>
       </template>
@@ -77,6 +74,7 @@
 <script>
 import AccessibleModal from "@/components/design/modal/AccessibleModal.vue";
 import Toggle from "@/components/design/Toggle.vue";
+import Dropdown from "@/components/design/Dropdown.vue";
 import Segmented from "@/components/design/Segmented.vue";
 import RangeRow from "@/components/design/RangeRow.vue";
 import Faders from "@/components/sections/Faders.vue";
@@ -91,7 +89,7 @@ const CHANNELS = ["Mic", "Chat", "Music", "Game", "Console", "LineIn", "System",
 // One card for whatever was clicked on the device picture: a fader, or the mic mute button.
 export default {
   name: "DeviceCard",
-  components: {AccessibleModal, Toggle, Segmented, RangeRow},
+  components: {AccessibleModal, Toggle, Segmented, RangeRow, Dropdown},
 
   data() {
     return {
@@ -332,21 +330,8 @@ h3 {
   font-size: var(--ag-fs-md);
 }
 
-.select-row select {
+.select-row .dd {
   flex: 0 1 230px;
-  height: 30px;
-  padding: 0 8px;
-  border: 1px solid var(--ag-divider);
-  border-radius: var(--ag-radius-sm);
-  background: var(--ag-bg);
-  color: var(--ag-text);
-  font-family: var(--ag-font);
-  font-size: var(--ag-fs-md);
-  outline: none;
-}
-
-.select-row select:focus {
-  border-color: var(--ag-accent);
 }
 
 .lights {

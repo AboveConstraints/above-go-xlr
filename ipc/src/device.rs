@@ -108,6 +108,9 @@ pub struct MixerStatus {
     // Above: profile has changes that aren't saved to disk yet, and whether
     // they're saved automatically.
     #[serde(default)]
+    pub soundboard: SoundboardSettings,
+
+    #[serde(default)]
     pub profile_dirty: bool,
     #[serde(default)]
     pub autosave: bool,
@@ -174,6 +177,44 @@ impl Default for FaderLayerSettings {
             colour: String::from("1E90FF"),
         }
     }
+}
+
+/// Above: how one soundboard sound is shown and played.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SoundboardPad {
+    /// Path relative to the samples folder, e.g. "Soundboard/Airhorn.wav".
+    pub file: String,
+    /// Display name (None = file name without extension).
+    pub label: Option<String>,
+    /// Emoji or short text shown on the pad.
+    pub icon: Option<String>,
+    /// Hex colour without '#'.
+    pub colour: Option<String>,
+    /// Playback volume, 0-100.
+    pub volume: u8,
+    pub hidden: bool,
+}
+
+impl Default for SoundboardPad {
+    fn default() -> Self {
+        Self {
+            file: String::new(),
+            label: None,
+            icon: None,
+            colour: None,
+            volume: 100,
+            hidden: false,
+        }
+    }
+}
+
+/// Above: soundboard layout. Pads are listed in display order; sound files
+/// without an entry are shown after them with default settings.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SoundboardSettings {
+    pub pads: Vec<SoundboardPad>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

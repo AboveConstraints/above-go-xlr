@@ -194,12 +194,21 @@ export default {
 </script>
 
 <style scoped>
+ /* Pinned in the corner so it never adds height (and a scrollbar) under the page */
  .version {
-   font-family: sans-serif;
-   text-align: center;
-   color: var(--ag-divider);
-   margin-bottom: 8px;
-   padding: 3px;
+   position: fixed;
+   right: 14px;
+   bottom: 6px;
+   z-index: 5;
+   font-family: var(--ag-font);
+   font-size: 11px;
+   color: var(--ag-text-dim);
+   opacity: 0.55;
+ }
+
+ .version a,
+ .version span.click {
+   pointer-events: auto;
  }
 
  .version a {

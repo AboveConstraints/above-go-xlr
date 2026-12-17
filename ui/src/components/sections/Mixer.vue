@@ -31,13 +31,13 @@
               </div>
             </template>
             <template #footer>
-              <button v-if="faderFor(item)" class="strip-mute" :class="{ muted: isMuted(item) }"
+              <button class="strip-mute" :class="{ muted: isMuted(item) }"
                       :aria-pressed="isMuted(item)"
+                      :aria-label="`${getChannelName(item)}: ${isMuted(item) ? $t('message.mixer.strip.unmute') : $t('message.mixer.strip.mute')}`"
                       :title="isMuted(item) ? $t('message.mixer.strip.unmute') : $t('message.mixer.strip.mute')"
                       @click="toggleMute(item)">
                 <font-awesome-icon :icon="isMuted(item) ? 'fa-solid fa-volume-xmark' : 'fa-solid fa-volume-high'"/>
               </button>
-              <span v-else class="strip-mute placeholder" aria-hidden="true"></span>
             </template>
           </Slider>
         </template>
@@ -113,7 +113,12 @@ export default {
       activeTab: 'inputs',
       updatesPaused: false,
       volumes: [],
+      softMuted: {},  // channel -> volume to restore (channels without a fader)
     }
+  },
+
+  created() {
+    this.loadSoftMuted();
   },
 
   methods: {
@@ -141,16 +146,60 @@ export default {
       return best && light(best) > 30 ? `#${best}` : "var(--ag-accent)";
     },
 
+    // Muted by volume: at 0 with a level to go back to (channels without a fader,
+    // which have no hardware mute)
+    isSoftMuted(channel) {
+      return store.getActiveDevice().levels.volumes[channel] === 0 && this.softMuted[channel] !== undefined;
+    },
+
     isMuted(channel) {
-      const state = store.getActiveDevice().fader_status[this.faderFor(channel)]?.mute_state;
+      if (this.isSoftMuted(channel)) return true;
+      const fader = this.faderFor(channel);
+      if (!fader) return false;
+      const state = store.getActiveDevice().fader_status[fader]?.mute_state;
       return state !== undefined && state !== "Unmuted";
     },
 
     toggleMute(channel) {
+      const volumes = store.getActiveDevice().levels.volumes;
+      const saved = {...this.softMuted};
+      const setVolume = volume => {
+        this.softMuted = saved;
+        localStorage.setItem(this.softMuteKey(), JSON.stringify(saved));
+        volumes[channel] = volume;
+        websocket.send_command(store.getActiveSerial(), {"SetVolume": [channel, volume]});
+      };
+
+      // A volume mute (possibly from the other fader layer) is always undone first
+      if (this.isSoftMuted(channel)) {
+        const volume = saved[channel] || 191;
+        delete saved[channel];
+        setVolume(volume);
+        return;
+      }
+
       const fader = this.faderFor(channel);
-      websocket.send_command(store.getActiveSerial(), {
-        "SetFaderMuteState": [fader, this.isMuted(channel) ? "Unmuted" : "MutedToX"]
-      });
+      if (fader) {
+        websocket.send_command(store.getActiveSerial(), {
+          "SetFaderMuteState": [fader, this.isMuted(channel) ? "Unmuted" : "MutedToX"]
+        });
+        return;
+      }
+
+      saved[channel] = volumes[channel] || 191;
+      setVolume(0);
+    },
+
+    softMuteKey() {
+      return `above.softMute.${store.getActiveSerial()}`;
+    },
+
+    loadSoftMuted() {
+      try {
+        this.softMuted = JSON.parse(localStorage.getItem(this.softMuteKey())) || {};
+      } catch {
+        this.softMuted = {};
+      }
     },
 
     openCard(channel) {
@@ -296,41 +345,50 @@ export default {
     },
 
     // How many of the shown input channels sit on a physical fader (they come first)
+    // The gap sits after the main-layer channels (4 when known)
     hardwareCount() {
-      return this.inputMixer.filter(channel => this.faderFor(channel)).length;
+      return this.mainChannels.length;
     },
 
     /**
-     * Orders the Inputs panel to mirror the physical device: channels currently
-     * assigned to faders A, B, C, D appear first (in that order), followed by any
-     * remaining input channels in their default order.
+     * The channels on faders A-D in the normal layer. While the device shows the
+     * second fader layer the daemon only reports the layer's channels, so the
+     * normal layout is remembered from the last time it was showing.
+     */
+    mainChannels() {
+      const device = store.getActiveDevice();
+      if (!device || !device.fader_status) return [];
+      const key = `above.mainFaders.${store.getActiveSerial()}`;
+
+      if (!device.fader_layer_active) {
+        const main = ["A", "B", "C", "D"]
+          .map(f => device.fader_status[f]?.channel)
+          .filter(c => c && InputMixer.includes(c));
+        const json = JSON.stringify(main);
+        if (localStorage.getItem(key) !== json) localStorage.setItem(key, json);
+        return main;
+      }
+
+      try {
+        const saved = JSON.parse(localStorage.getItem(key));
+        if (Array.isArray(saved) && saved.every(c => InputMixer.includes(c))) return saved;
+      } catch {
+        // fall through
+      }
+      // Never seen the normal layer: the channels the layer isn't using
+      const onFaders = Object.values(device.fader_status).map(f => f.channel);
+      return InputMixer.filter(c => !onFaders.includes(c)).slice(0, 4);
+    },
+
+    /**
+     * Orders the Inputs panel like the device's normal layout: the main fader
+     * channels first (A-D), then the rest. The order stays put when the second
+     * fader layer is switched on; only the F1-F4 badges move.
      */
     inputMixer() {
-      const device = store.getActiveDevice();
-      if (!device || !device.fader_status) {
-        return InputMixer;
-      }
-
-      const ordered = [];
-      const seen = new Set();
-
-      for (const fader of ["A", "B", "C", "D"]) {
-        const channel = device.fader_status[fader]?.channel;
-        if (channel && InputMixer.includes(channel) && !seen.has(channel)) {
-          seen.add(channel);
-          ordered.push(channel);
-        }
-      }
-
-      for (const channel of InputMixer) {
-        if (!seen.has(channel)) {
-          seen.add(channel);
-          ordered.push(channel);
-        }
-      }
-
-      return ordered;
-    }
+      const main = this.mainChannels;
+      return [...main, ...InputMixer.filter(c => !main.includes(c))];
+    },
   }
 }
 </script>

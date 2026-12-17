@@ -30,6 +30,7 @@ strip target/release/goxlr-client
 strip target/release/goxlr-daemon
 strip target/release/goxlr-launcher
 strip target/release/goxlr-defaults
+strip target/release/goxlr-mcp
 
 DEPLOY_DIR=deployment/deb
 OUT_DIR_CLIENT="$("$D"/cargo-out-dir target/release/ client-stamp)"

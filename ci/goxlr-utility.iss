@@ -22,6 +22,7 @@ AppPublisherURL=https://github.com/AboveConstraints/above-go-xlr
 Source: "..\target\release\goxlr-daemon.exe";             DestDir: "{app}";       DestName: "goxlr-daemon.exe"
 Source: "..\target\release\goxlr-client.exe";             DestDir: "{app}";       DestName: "goxlr-client.exe"
 Source: "..\target\release\goxlr-defaults.exe";           DestDir: "{app}";       DestName: "goxlr-defaults.exe"
+Source: "..\target\release\goxlr-mcp.exe";                DestDir: "{app}";       DestName: "goxlr-mcp.exe"
 Source: "..\target\release\goxlr-launcher.exe";           DestDir: "{app}";       DestName: "goxlr-launcher.exe"
 Source: "..\target\release\goxlr-firmware.exe";           DestDir: "{app}";       DestName: "goxlr-firmware.exe"
 Source: "..\target\release\SAAPI64.dll";                  DestDir: "{app}";       DestName: "SAAPI64.dll"

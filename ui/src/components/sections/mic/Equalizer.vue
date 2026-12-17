@@ -101,64 +101,19 @@ export default {
       return EqFreqs.length;
     },
 
-    getBackgroundColour(index) {
-      if (isDeviceMini()) {
-        if (index < 3) {
-          return "var(--ag-surface)";
-        }
-
-        if (index < 5) {
-          return "var(--ag-surface-2)";
-        }
-
-        return "var(--ag-divider)";
-      }
-
-      if (index < 5) {
-        return "var(--ag-surface)";
-      }
-      if (index < 8) {
-        return "var(--ag-surface-2)";
-      }
-
-      return "var(--ag-divider)";
+    // Above: same look for every band (the old per-group shading read as a stuck hover)
+    getBackgroundColour() {
+      return "var(--ag-surface-2)";
     },
 
-    getInputBackgroundColour(index) {
-      if (isDeviceMini()) {
-        if (index < 3) {
-          return "var(--ag-surface-2)";
-        }
-
-        if (index < 5) {
-          return "var(--ag-divider)";
-        }
-
-        return "var(--ag-divider)";
-      }
-
-      if (index < 5) {
-        return "var(--ag-surface-2)";
-      }
-      if (index < 8) {
-        return "var(--ag-divider)";
-      }
-
-      return "var(--ag-divider)";
+    // Above: same look for every band (the old per-group shading read as a stuck hover)
+    getInputBackgroundColour() {
+      return "var(--ag-surface-2)";
     },
 
-    getRangeBackgroundColour(index) {
-      if (isDeviceMini()) {
-        if (index < 3) {
-          return "var(--ag-surface-2)";
-        }
-        return "var(--ag-surface)";
-      }
-
-      if (index < 5) {
-        return "var(--ag-surface-2)";
-      }
-      return "var(--ag-surface)";
+    // Above: same look for every band (the old per-group shading read as a stuck hover)
+    getRangeBackgroundColour() {
+      return "var(--ag-bg)";
     },
 
     getMinEqValue(index) {

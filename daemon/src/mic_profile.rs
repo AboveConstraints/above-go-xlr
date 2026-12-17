@@ -18,7 +18,7 @@ use std::io::{Cursor, Read, Seek};
 use std::path::Path;
 use strum::IntoEnumIterator;
 
-pub const DEFAULT_MIC_PROFILE_NAME: &str = "DEFAULT";
+pub const DEFAULT_MIC_PROFILE_NAME: &str = "Default";
 const DEFAULT_MIC_PROFILE: &[u8] = include_bytes!("../profiles/DEFAULT.goxlrMicProfile");
 
 static GATE_ATTENUATION: [i8; 26] = [

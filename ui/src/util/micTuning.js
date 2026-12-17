@@ -26,13 +26,12 @@ const eq = (b90, b250, b500, b1k, b3k, b8k) => ({
 
 export const MIC_PRESETS = [
     {
-        // The user's own tuned Shure MV7 setup
-        id: "mv7",
-        mic: {type: "Dynamic", gain: 50},
-        gate: {threshold: -50, attenuation: 50, attack: 0, release: 19, enabled: true},
-        compressor: {threshold: -15, ratio: 8, attack: 1, release: 9, makeup_gain: 5},
-        eq: eq(3, 3, 0, 0, -1, -1),
-        deess: 25,
+        // Natural and open: gentle gate, light compression, rumble trimmed
+        id: "podcast",
+        gate: {threshold: -55, attenuation: 40, attack: 1, release: 19, enabled: true},
+        compressor: {threshold: -16, ratio: 6, attack: 4, release: 11, makeup_gain: 3},
+        eq: eq(-2, 1, -1, 0, 2, 1),
+        deess: 30,
     },
     {
         // Radio voice: full low end, forward presence, firm compression
@@ -41,14 +40,6 @@ export const MIC_PRESETS = [
         compressor: {threshold: -20, ratio: 9, attack: 2, release: 10, makeup_gain: 7},
         eq: eq(4, 1, -2, 0, 3, 2),
         deess: 35,
-    },
-    {
-        // Natural and open: gentle gate, light compression, rumble trimmed
-        id: "podcast",
-        gate: {threshold: -55, attenuation: 40, attack: 1, release: 19, enabled: true},
-        compressor: {threshold: -16, ratio: 6, attack: 4, release: 11, makeup_gain: 3},
-        eq: eq(-2, 1, -1, 0, 2, 1),
-        deess: 30,
     },
     {
         // Noisy room / loud keyboard: strong gate, tight lows, clear mids
@@ -210,3 +201,18 @@ export const QUICK_CONTROLS = [
         from: t => clamp(t.deess, 0, 100),
     },
 ];
+
+// "Custom": the user's own settings, remembered before a preset replaces them
+const CUSTOM_KEY = "above.micCustom";
+
+export function saveCustomTuning(tuning = currentTuning()) {
+    localStorage.setItem(CUSTOM_KEY, JSON.stringify(tuning));
+}
+
+export function loadCustomTuning() {
+    try {
+        return JSON.parse(localStorage.getItem(CUSTOM_KEY));
+    } catch {
+        return null;
+    }
+}

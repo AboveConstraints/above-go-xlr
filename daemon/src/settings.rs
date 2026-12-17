@@ -2,7 +2,7 @@ use crate::mic_profile::DEFAULT_MIC_PROFILE_NAME;
 use crate::profile::DEFAULT_PROFILE_NAME;
 use anyhow::{Context, Result};
 use directories::ProjectDirs;
-use goxlr_ipc::{ButtonActionSettings, FirmwareSource, GoXLRCommand, LogLevel};
+use goxlr_ipc::{ButtonActionSettings, FirmwareSource, GoXLRCommand, LogLevel, SoundboardSettings};
 use goxlr_types::VodMode;
 use goxlr_types::VodMode::Routable;
 use log::{debug, error, info, warn};
@@ -612,6 +612,28 @@ impl SettingsHandle {
     }
 
     // Above: button actions
+    pub async fn get_device_soundboard(&self, device_serial: &str) -> SoundboardSettings {
+        let settings = self.settings.read().await;
+        settings
+            .devices
+            .as_ref()
+            .unwrap()
+            .get(device_serial)
+            .and_then(|d| d.soundboard.clone())
+            .unwrap_or_default()
+    }
+
+    pub async fn set_device_soundboard(&self, device_serial: &str, soundboard: SoundboardSettings) {
+        let mut settings = self.settings.write().await;
+        let entry = settings
+            .devices
+            .as_mut()
+            .unwrap()
+            .entry(device_serial.to_owned())
+            .or_insert_with(DeviceSettings::default);
+        entry.soundboard = Some(soundboard);
+    }
+
     pub async fn get_device_autosave(&self, device_serial: &str) -> bool {
         let settings = self.settings.read().await;
         settings
@@ -874,6 +896,9 @@ struct DeviceSettings {
     // Above: save profile changes automatically (None = default, on)
     autosave: Option<bool>,
 
+    // Above: soundboard layout
+    soundboard: Option<SoundboardSettings>,
+
     // 'Shutdown' commands..
     shutdown_commands: Vec<GoXLRCommand>,
     sleep_commands: Vec<GoXLRCommand>,
@@ -898,6 +923,7 @@ impl Default for DeviceSettings {
 
             button_actions: None,
             autosave: None,
+            soundboard: None,
 
             shutdown_commands: vec![],
             sleep_commands: vec![],

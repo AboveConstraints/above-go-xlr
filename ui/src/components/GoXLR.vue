@@ -8,7 +8,10 @@
 
         <!-- ===== Main content ===== -->
         <main class="content">
-          <SaveStatus/>
+          <div class="top-right">
+            <QuickProfiles/>
+            <SaveStatus/>
+          </div>
           <AccentSync/>
           <h1 class="sr-only">{{ $t('message.navigation.accessibilityDeviceSection') }}</h1>
           <div aria-hidden="true" class="visualiser">
@@ -123,6 +126,7 @@ import Cough from "@/components/sections/Cough.vue";
 import {runWebsocket, websocket} from "@/util/sockets";
 import SystemComponent from "@/components/sections/System.vue";
 import SaveStatus from "@/components/SaveStatus.vue";
+import QuickProfiles from "@/components/QuickProfiles.vue";
 import DeviceCard from "@/components/DeviceCard.vue";
 import AccentSync from "@/components/AccentSync.vue";
 import ProfileSidebar from "@/components/sections/files/ProfileSidebar.vue";
@@ -148,6 +152,7 @@ export default {
     VersionCheck,
     GoXLRVisualiser,
     SaveStatus,
+    QuickProfiles,
     DeviceCard,
     AccentSync,
     A11yNotifications,
@@ -453,7 +458,7 @@ export default {
 .screenreader-only {
   position: absolute;
   left: -10000px;
-  top: auto;
+  top: 0;
   width: 1px;
   height: 1px;
   overflow: hidden;
@@ -471,6 +476,7 @@ export default {
   display: flex;
   align-items: stretch;
   min-height: 100vh;
+  box-sizing: border-box;
 }
 
 /* ===== Content ===== */
@@ -483,11 +489,21 @@ export default {
 .visualiser {
   width: 100%;
   max-width: 250px;
-  margin: 0 auto 4px auto;
+  margin: 0 auto 18px auto;
+}
+
+.top-right {
+  position: fixed;
+  top: 12px;
+  right: 18px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .device-hint {
-  margin: 0 0 14px;
+  margin: -8px 0 16px;
   color: var(--ag-text-dim);
   font-size: var(--ag-fs-sm);
   text-align: center;

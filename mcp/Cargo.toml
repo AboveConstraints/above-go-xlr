@@ -1,0 +1,22 @@
+[package]
+name = "goxlr-mcp"
+description = "MCP server (stdio) that lets AI assistants read and tweak a GoXLR through a running Above GoXLR daemon."
+categories = ["hardware-support", "command-line-utilities"]
+
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "goxlr-mcp"
+path = "src/main.rs"
+
+[dependencies]
+goxlr-ipc = { path = "../ipc" }
+
+anyhow = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true }
+interprocess = { workspace = true }

@@ -205,6 +205,9 @@ pub enum GoXLRCommand {
     SetButtonActions(ButtonActionSettings),
     // Above: save profile changes automatically (per device, default on).
     SetAutosave(bool),
+    // Above: soundboard layout, and removing a sound file from it.
+    SetSoundboard(SoundboardSettings),
+    SoundboardDelete(String),
 
     SetFaderDisplayStyle(FaderName, FaderDisplayStyle),
     SetFaderColours(FaderName, String, String),

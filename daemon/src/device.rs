@@ -2,7 +2,7 @@ use std::collections::{HashSet, VecDeque};
 use std::path::PathBuf;
 use std::time::Duration;
 
-use anyhow::{Result, anyhow, bail};
+use anyhow::{Context, Result, anyhow, bail};
 use chrono::Local;
 use enum_map::EnumMap;
 use enumset::EnumSet;
@@ -14,7 +14,7 @@ use tokio::time::Instant;
 
 use goxlr_ipc::{
     Display, FaderStatus, GoXLRCommand, HardwareStatus, Levels, MicSettings, MixerStatus,
-    SampleProcessState, Settings,
+    SampleProcessState, Settings, SoundboardSettings,
 };
 use goxlr_profile_loader::components::colours::Colour;
 use goxlr_profile_loader::components::mute::MuteFunction;
@@ -85,6 +85,7 @@ pub struct Device<'a> {
     layer_saved: Option<EnumMap<FaderName, SavedFader>>,
     fader_pickup: EnumMap<FaderName, Option<Pickup>>,
     soundboard_mode: bool,
+    soundboard: SoundboardSettings,
 
     // Above: autosave. `profile_dirty` is set by anything that changes the
     // profile; it's saved once nothing has changed for AUTOSAVE_DELAY.
@@ -254,6 +255,7 @@ impl<'a> Device<'a> {
         let hold_time = settings_handle.get_device_hold_time(&serial).await;
         let button_actions = settings_handle.get_device_button_actions(&serial).await;
         let autosave = settings_handle.get_device_autosave(&serial).await;
+        let soundboard = settings_handle.get_device_soundboard(&serial).await;
         let vc_mute_also_mute_cm = settings_handle
             .get_device_chat_mute_mutes_mic_to_chat(&serial)
             .await;
@@ -293,6 +295,7 @@ impl<'a> Device<'a> {
             layer_saved: None,
             fader_pickup: EnumMap::default(),
             soundboard_mode: false,
+            soundboard,
 
             autosave,
             profile_dirty: false,
@@ -446,6 +449,7 @@ impl<'a> Device<'a> {
             button_actions: self.button_actions.clone(),
             fader_layer_active: self.layer_active,
             soundboard_mode_active: self.soundboard_mode,
+            soundboard: self.soundboard.clone(),
             profile_dirty: self.profile_dirty,
             autosave: self.autosave,
         }
@@ -515,6 +519,8 @@ impl<'a> Device<'a> {
                 | GoXLRCommand::SetLockFaders(_)
                 | GoXLRCommand::SetButtonActions(_)
                 | GoXLRCommand::SetAutosave(_)
+                | GoXLRCommand::SetSoundboard(_)
+                | GoXLRCommand::SoundboardDelete(_)
                 => {
                     if !avoid_write {
                         let _ = self.perform_command(command).await;
@@ -1871,8 +1877,7 @@ impl<'a> Device<'a> {
                 let pad = self.button_actions.soundboard_pads[fader as usize].clone();
                 match pad {
                     Some(name) if !name.is_empty() => {
-                        let dir = self.settings.get_samples_directory().await;
-                        crate::audio::play_soundboard_file(name.clone(), dir.join(&name))?;
+                        self.play_soundboard(name).await?;
                     }
                     _ => debug!("No soundboard pad set for fader {}", fader),
                 }
@@ -2332,6 +2337,8 @@ impl<'a> Device<'a> {
                 | GoXLRCommand::SoundboardStop
                 | GoXLRCommand::SetButtonActions(_)
                 | GoXLRCommand::SetAutosave(_)
+                | GoXLRCommand::SetSoundboard(_)
+                | GoXLRCommand::SoundboardDelete(_)
                 | GoXLRCommand::ClearSampleProcessError()
                 | GoXLRCommand::PlaySampleByIndex(_, _, _)
                 | GoXLRCommand::PlayNextSample(_, _)
@@ -2355,6 +2362,35 @@ impl<'a> Device<'a> {
                 | GoXLRCommand::SetLockFaders(_)
                 | GoXLRCommand::SetVodMode(_)
         )
+    }
+
+    /// Above: a soundboard file inside the samples folder (never outside it).
+    async fn soundboard_path(&self, name: &str) -> Result<PathBuf> {
+        let relative = PathBuf::from(name);
+        if relative.is_absolute()
+            || relative
+                .components()
+                .any(|c| !matches!(c, std::path::Component::Normal(_)))
+        {
+            bail!("Invalid soundboard file: {}", name);
+        }
+        let file = self.settings.get_samples_directory().await.join(relative);
+        if !file.is_file() {
+            bail!("Soundboard file not found: {}", name);
+        }
+        Ok(file)
+    }
+
+    async fn play_soundboard(&mut self, name: String) -> Result<()> {
+        let file = self.soundboard_path(&name).await?;
+        let volume = self
+            .soundboard
+            .pads
+            .iter()
+            .find(|pad| pad.file == name)
+            .map(|pad| pad.volume)
+            .unwrap_or(100);
+        crate::audio::play_soundboard_file(name, file, volume)
     }
 
     fn mark_dirty(&mut self) {
@@ -2653,8 +2689,32 @@ impl<'a> Device<'a> {
                 self.set_reactive_config(settings);
             }
             GoXLRCommand::SoundboardPlay(name) => {
-                let dir = self.settings.get_samples_directory().await;
-                crate::audio::play_soundboard_file(name.clone(), dir.join(&name))?;
+                self.play_soundboard(name).await?;
+            }
+            GoXLRCommand::SetSoundboard(soundboard) => {
+                self.soundboard = soundboard;
+                self.settings
+                    .set_device_soundboard(self.serial(), self.soundboard.clone())
+                    .await;
+                self.settings.save().await;
+            }
+            GoXLRCommand::SoundboardDelete(name) => {
+                let file = self.soundboard_path(&name).await?;
+                std::fs::remove_file(&file)
+                    .with_context(|| format!("Unable to delete {:?}", file))?;
+                self.soundboard.pads.retain(|pad| pad.file != name);
+                for pad in self.button_actions.soundboard_pads.iter_mut() {
+                    if pad.as_deref() == Some(name.as_str()) {
+                        *pad = None;
+                    }
+                }
+                self.settings
+                    .set_device_soundboard(self.serial(), self.soundboard.clone())
+                    .await;
+                self.settings
+                    .set_device_button_actions(self.serial(), self.button_actions.clone())
+                    .await;
+                self.settings.save().await;
             }
             GoXLRCommand::SoundboardStop => {
                 crate::audio::stop_soundboard();

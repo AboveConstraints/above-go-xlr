@@ -161,9 +161,8 @@
                              @update:model-value="v => send({ SetReactiveMode: v })"/>
                   <label class="select-row">
                     <span>{{ $t('message.lighting.global.reactive.source') }}</span>
-                    <select :value="reactiveSettings.source" @change="e => setReactive({ source: e.target.value })">
-                      <option v-for="s in reactiveSources" :key="s.id" :value="s.id">{{ s.label }}</option>
-                    </select>
+                    <Dropdown :model-value="reactiveSettings.source" :options="reactiveSources"
+                              @change="v => setReactive({ source: v })"/>
                   </label>
                   <label class="select-row">
                     <span>{{ $t('message.lighting.global.reactive.colour') }}</span>
@@ -202,6 +201,7 @@ import BigButton from "@/components/buttons/BigButton.vue";
 import AccessibleModal from "@/components/design/modal/AccessibleModal.vue";
 import Segmented from "@/components/design/Segmented.vue";
 import Toggle from "@/components/design/Toggle.vue";
+import Dropdown from "@/components/design/Dropdown.vue";
 import RangeRow from "@/components/design/RangeRow.vue";
 import LightingTab from "@/components/sections/lighting/LightingTab.vue";
 import GoXLRVisualiser from "@/components/visualisation/GoXLRVisualiser.vue";
@@ -241,7 +241,7 @@ function hslToHex(h, s, l) {
 
 export default {
   name: "LightingStudio",
-  components: {BigButton, AccessibleModal, Segmented, Toggle, RangeRow, LightingTab, GoXLRVisualiser},
+  components: {BigButton, AccessibleModal, Segmented, Toggle, RangeRow, LightingTab, GoXLRVisualiser, Dropdown},
 
   data() {
     return {
@@ -304,7 +304,7 @@ export default {
     reactiveSettings() {
       const s = this.reactive.settings || {};
       return {
-        source: s.source || "Default",
+        source: s.source || "System",
         colour: s.colour || this.accent,
         brightness: s.brightness ?? 100,
         speed: s.speed ?? 50,
@@ -925,8 +925,7 @@ export default {
   font-weight: 700;
 }
 
-.hex input,
-.select-row select {
+.hex input {
   flex: 1;
   height: 30px;
   padding: 0 10px;
@@ -940,12 +939,7 @@ export default {
   outline: none;
 }
 
-.select-row select {
-  text-transform: none;
-}
-
-.hex input:focus,
-.select-row select:focus {
+.hex input:focus {
   border-color: var(--ag-accent);
 }
 
@@ -976,7 +970,7 @@ export default {
   font-size: var(--ag-fs-md);
 }
 
-.select-row select {
+.select-row .dd {
   flex: 0 1 170px;
 }
 

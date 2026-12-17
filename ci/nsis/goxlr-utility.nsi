@@ -360,6 +360,7 @@ Section "MainSection" SEC01
     File "..\..\target\release\goxlr-daemon.exe"
     File "..\..\target\release\goxlr-client.exe"
     File "..\..\target\release\goxlr-client-quiet.exe"
+    File "..\..\target\release\goxlr-mcp.exe"
     File "..\..\target\release\goxlr-defaults.exe"
     File "..\..\target\release\goxlr-launcher.exe"
     File "..\..\target\release\goxlr-utility-ui.exe"
