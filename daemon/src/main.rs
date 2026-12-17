@@ -52,6 +52,7 @@ mod primary_worker;
 mod profile;
 mod servers;
 mod settings;
+mod shortcut;
 mod shutdown;
 mod tray;
 mod tts;

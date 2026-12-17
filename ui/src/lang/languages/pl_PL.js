@@ -173,6 +173,7 @@ export default {
         configuration: {
             // This is common between Faders and Cough Buttons
             mute_behaviour: {
+                base: "Wycisz na {channel}",
                 all: "Wycisz Wszędzie",
                 stream: "Wycisz na nadawaniu",
                 chatMic: "Wycisz na Czacie",
@@ -516,7 +517,7 @@ export default {
             mixer: {
                 faders: {
                     title: "@:message.configuration.faders.title",
-                    channelTitle: "@:message.configuration.faders.channel",
+                    channelTitle: "@:message.configuration.faders.channelTitle",
                 },
 
                 fader: {
@@ -694,7 +695,7 @@ export default {
                 lockFadersAccessibility: "Nie przesuwa suwaków na dół kiedy opcja Wyciszenia Wszędzie jest aktywna",
             },
 
-            settingsButton: "Ustawienia GoXLR Above",
+            settingsButton: "Ustawienia",
             settings: {
                 language: "Język",
                 useSystem: "Użyj języka systemu (jeśli dostępny)",

@@ -77,77 +77,89 @@ export default {
 .assignment {
   display: flex;
   flex-direction: row;
-  gap: 5px;
+  align-items: center;
+  gap: 6px;
   width: 100%;
 }
 
 .button {
   display: flex;
   flex-direction: row;
-  text-align: left;
-  padding: 4px 6px;
-
+  align-items: center;
+  padding: 0 10px;
   min-width: 150px;
   height: 30px;
-
   box-sizing: border-box;
-  border: none;
-  background-color: var(--ag-divider);
-  color: var(--ag-text);
+  border: 1px solid transparent;
+  border-radius: var(--ag-radius);
+  background-color: var(--ag-surface-2);
+  color: var(--ag-text-dim);
   font-family: var(--ag-font);
+  font-size: var(--ag-fs-md);
   white-space: nowrap;
+  cursor: pointer;
+  transition: border-color var(--ag-speed) ease, color var(--ag-speed) ease;
+}
+
+.button:hover {
+  color: var(--ag-text);
 }
 
 .button.highlight {
-  border: 1px solid var(--ag-accent);
+  border-color: var(--ag-accent);
+  color: var(--ag-text);
 }
 
 .button .icon {
-  padding-right: 6px;
-  font-size: 22px;
+  font-size: var(--ag-fs-md);
 }
 
 .button .icon.faded {
-  color: var(--ag-text-dim);
-  box-sizing: border-box;
+  opacity: 0.5;
 }
 
 .button .text {
   flex-grow: 1;
-  padding-left: 10px;
-  padding-right: 10px;
-  width: 100%;
-  margin: auto;
+  padding: 0 10px;
   text-align: center;
-  box-sizing: border-box;
 }
 
+/* A / B picker: same look as the shared Segmented control, coloured per mix */
 .box {
   display: flex;
-  background-color: var(--ag-surface-2);
   flex-direction: row;
-  padding: 4px;
-  border-radius: 3px;
+  gap: 2px;
+  padding: 3px;
+  background-color: var(--ag-bg);
+  border: 1px solid var(--ag-divider);
+  border-radius: var(--ag-radius);
 }
 
 .label {
-  color: var(--ag-text);
-  padding: 4px 16px;
   display: block;
-  border-radius: 3px;
+  padding: 3px 12px;
+  border-radius: var(--ag-radius-sm);
+  color: var(--ag-text-dim);
+  font-size: var(--ag-fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--ag-speed) ease, color var(--ag-speed) ease;
+}
+
+.label:not(.selected):hover {
+  color: var(--ag-text);
 }
 
 .selected {
-  color: var(--ag-surface-2);
+  color: #fff;
 }
 
 .selected.MixA {
-  background-color: var(--ag-accent);
+  background-color: var(--ag-mix-a);
 }
 
 .selected.MixB {
-  background-color: #CC7224;
+  background-color: var(--ag-mix-b);
+  color: var(--ag-bg);
 }
-
-
 </style>

@@ -4,8 +4,8 @@ Unicode True
 ; Before we start, lets define some variables..
 !define /ifndef PRODUCT_VERSION "0.0.0"
 !define PRODUCT_NAME "GoXLR Utility"
-!define PRODUCT_PUBLISHER "The GoXLR on Linux Team"
-!define PRODUCT_WEBSITE "https://github.com/goxlr-on-linux/goxlr-utility/"
+!define PRODUCT_PUBLISHER "Above Constraints"
+!define PRODUCT_WEBSITE "https://github.com/AboveConstraints/above-go-xlr/"
 !define PRODUCT_UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${PRODUCT_NAME}"
 !define PRODUCT_REGKEY "Software\GoXLR Utility"
 

@@ -70,7 +70,7 @@ button .iconTitle {
   background-color: transparent;
   color: var(--ag-text-dim);
   font-family: var(--ag-font);
-  font-size: 12px;
+  font-size: var(--ag-fs-sm);
   text-align: center;
   white-space: nowrap;
   padding: 0 8px;

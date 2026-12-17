@@ -173,6 +173,7 @@ export default {
         configuration: {
             // This is common between Faders and Cough Buttons
             mute_behaviour: {
+                base: "Demp naar {channel}",
                 all: "Demp naar @:message.channels.All",
                 stream: "Demp naar @:message.channels.StreamMix",
                 chatMic: "Demp naar @:message.channels.ChatMic",
@@ -516,7 +517,7 @@ export default {
             mixer: {
                 faders: {
                     title: "@:message.configuration.faders.title",
-                    channelTitle: "@:message.configuration.faders.channel",
+                    channelTitle: "@:message.configuration.faders.channelTitle",
                 },
 
                 fader: {
@@ -694,7 +695,7 @@ export default {
                 lockFadersAccessibility: "Zorgt ervoor dat de faders niet meer bewegen terwijl het kanaal gedempt is",
             },
 
-            settingsButton: "Utility Instellingen",
+            settingsButton: "Instellingen",
             settings: {
                 language: "Taal",
                 useSystem: "Gebruik systeemtaal (indien beschikbaar)",

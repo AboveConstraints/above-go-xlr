@@ -216,38 +216,45 @@ export default {
 </template>
 
 <style scoped>
-
-.sections > button:first-child {
-  border-radius: 5px 0 0 5px;
-}
-
-.sections > button:last-child {
-  border-radius: 0 5px 5px 0;
-}
-
+/* Sub-tabs: same look as the shared Segmented control */
 .sections {
-  gap: 2px;
-}
-
-.button {
-  min-width: 100px;
-  padding: 6px 6px;
+  display: flex;
   width: fit-content;
-
-  margin-top: 15px;
-
-  color: var(--ag-text);
-  background-color: var(--ag-surface);
+  margin: 15px auto 0 auto;
+  gap: 2px;
+  padding: 3px;
+  background: var(--ag-bg);
+  border: 1px solid var(--ag-divider);
+  border-radius: var(--ag-radius);
+}
+.button {
+  min-width: 90px;
+  padding: 5px 14px;
   border: none;
+  border-radius: var(--ag-radius-sm);
+  background: transparent;
+  color: var(--ag-text-dim);
+  font-family: var(--ag-font);
+  font-size: var(--ag-fs-sm);
+  font-weight: 600;
   cursor: pointer;
+  transition: background-color var(--ag-speed) ease, color var(--ag-speed) ease;
 }
-
 .button:not(.active):hover {
-  background-color: var(--ag-divider);
+  color: var(--ag-text);
+}
+.button.active {
+  background-color: var(--ag-accent);
+  color: #fff;
+}
+.button:focus-visible {
+  outline: 2px solid var(--ag-accent-hover);
+  outline-offset: 1px;
 }
 
-.button.active {
-  color: var(--ag-surface-2);
-  background-color: var(--ag-accent);
-}
+
+
+
+
+
 </style>

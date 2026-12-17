@@ -7,9 +7,9 @@ use goxlr_types::{
     EffectBankPresets, EncoderColourTargets, EqFrequencies, FaderDisplayStyle, FaderName,
     FirmwareDetails, FirmwareVersions, GateTimes, GenderStyle, HardTuneSource, HardTuneStyle,
     InputDevice, MegaphoneStyle, MicrophoneType, MiniEqFrequencies, Mix, MuteFunction, MuteState,
-    OutputDevice, PitchStyle, ReverbStyle, RobotStyle, SampleBank, SampleButtons, SamplePlayOrder,
-    SamplePlaybackMode, SamplerColourTargets, SimpleColourTargets, SubMixChannelName,
-    VersionNumber, VodMode, WaterfallDirection,
+    OutputDevice, PitchStyle, ReactiveMode, ReactiveSettings, ReverbStyle, RobotStyle, SampleBank,
+    SampleButtons, SamplePlayOrder, SamplePlaybackMode, SamplerColourTargets, SimpleColourTargets,
+    SubMixChannelName, VersionNumber, VodMode, WaterfallDirection,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
@@ -87,6 +87,152 @@ pub struct MixerStatus {
     pub button_down: EnumMap<Button, bool>,
     pub profile_name: String,
     pub mic_profile_name: String,
+
+    // Above: reactive lighting state, so the UI shows the real state after a reload.
+    // `default` keeps older status payloads deserialising.
+    #[serde(default)]
+    pub reactive_lighting: ReactiveLighting,
+
+    // Above: soundboard files currently playing (file names, no duplicates).
+    #[serde(default)]
+    pub soundboard_playing: Vec<String>,
+
+    // Above: configurable long-hold button actions, and their live state.
+    #[serde(default)]
+    pub button_actions: ButtonActionSettings,
+    #[serde(default)]
+    pub fader_layer_active: bool,
+    #[serde(default)]
+    pub soundboard_mode_active: bool,
+
+    // Above: profile has changes that aren't saved to disk yet, and whether
+    // they're saved automatically.
+    #[serde(default)]
+    pub profile_dirty: bool,
+    #[serde(default)]
+    pub autosave: bool,
+}
+
+// ---------------------------------------------------------------------------
+// Above: button actions
+//
+// Every part is optional and off by default: with `enabled: false` (the default)
+// the GoXLR behaves exactly like upstream.
+// ---------------------------------------------------------------------------
+
+/// The physical buttons that can be given a long-hold action (all exist on the Mini).
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum ActionButton {
+    Fader1Mute,
+    Fader2Mute,
+    Fader3Mute,
+    Fader4Mute,
+    Bleep,
+    MicrophoneMute,
+}
+
+/// What a long hold does.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum ButtonAction {
+    #[default]
+    None,
+    /// Switch the faders between the normal layer and the second layer.
+    ToggleFaderLayer,
+    /// While on, the four fader mute buttons play the soundboard pads.
+    ToggleSoundboardMode,
+    /// Stop everything the soundboard is playing.
+    SoundboardStop,
+    /// Press a keyboard shortcut, e.g. "ctrl+shift+space".
+    PressShortcut(String),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ButtonBinding {
+    pub enabled: bool,
+    pub action: ButtonAction,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct FaderLayerSettings {
+    /// Channels on the second layer, for faders A, B, C, D.
+    pub channels: [ChannelName; 4],
+    /// Fader light colour while the second layer is active ("RRGGBB").
+    pub colour: String,
+}
+
+impl Default for FaderLayerSettings {
+    fn default() -> Self {
+        Self {
+            channels: [
+                ChannelName::Game,
+                ChannelName::Console,
+                ChannelName::Sample,
+                ChannelName::LineIn,
+            ],
+            colour: String::from("1E90FF"),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ButtonActionSettings {
+    /// Master switch for everything below.
+    pub enabled: bool,
+    /// How long a button must be held to trigger its action, in ms.
+    pub hold_ms: u16,
+    /// Stop the Bleep button from bleeping (so it can be used for an action instead).
+    pub bleep_disabled: bool,
+    pub bindings: HashMap<ActionButton, ButtonBinding>,
+    pub layer: FaderLayerSettings,
+    /// Sound files (from the samples folder) for the four pads in soundboard mode.
+    pub soundboard_pads: [Option<String>; 4],
+}
+
+impl Default for ButtonActionSettings {
+    fn default() -> Self {
+        // Suggested bindings, each still switched off until the user enables it.
+        let mut bindings = HashMap::new();
+        bindings.insert(
+            ActionButton::Fader4Mute,
+            ButtonBinding {
+                enabled: false,
+                action: ButtonAction::ToggleFaderLayer,
+            },
+        );
+        bindings.insert(
+            ActionButton::Bleep,
+            ButtonBinding {
+                enabled: false,
+                action: ButtonAction::ToggleSoundboardMode,
+            },
+        );
+        bindings.insert(
+            ActionButton::MicrophoneMute,
+            ButtonBinding {
+                enabled: false,
+                action: ButtonAction::PressShortcut(String::new()),
+            },
+        );
+
+        Self {
+            enabled: false,
+            hold_ms: 2000,
+            bleep_disabled: false,
+            bindings,
+            layer: FaderLayerSettings::default(),
+            soundboard_pads: [None, None, None, None],
+        }
+    }
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct ReactiveLighting {
+    pub enabled: bool,
+    pub mode: ReactiveMode,
+    pub settings: ReactiveSettings,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

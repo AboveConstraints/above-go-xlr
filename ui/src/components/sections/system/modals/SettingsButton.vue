@@ -17,7 +17,16 @@
     >
       <template v-slot:title>{{ $t('message.system.settingsButton') }}</template>
 
-      <div class="settingList" role="region" aria-label="settings">
+      <Segmented block class="sections" :options="sectionOptions" v-model="section"
+                 :label="$t('message.system.settingsButton')"/>
+
+      <DeviceSettingsList v-if="section === 'device'"/>
+
+      <div v-else class="settingList" role="region" aria-label="settings">
+        <BooleanSetting :label="$t('message.system.settings.accentFollowsLighting')" :enabled="accentFollows"
+                        @change="setAccentFollows"
+                        :description="$t('message.system.settings.accentFollowsLighting')"/>
+
         <ListSetting :value="getCurrentLanguage()" :options="getLanguageKeys()"
                      :description="$t('message.system.settings.language')"
                      :label="$t('message.system.settings.language')" @change="setUILanguage"/>
@@ -109,6 +118,9 @@ import {languages} from "@/lang/config";
 import BooleanSetting from "@/components/sections/system/modals/settings/BooleanSetting.vue";
 import ListSetting from "@/components/sections/system/modals/settings/ListSetting.vue";
 import ModalButton from "@/components/design/modal/ModalButton.vue";
+import Segmented from "@/components/design/Segmented.vue";
+import DeviceSettingsList from "@/components/sections/system/modals/DeviceSettingsList.vue";
+import {accentFollowsLighting, setAccentFollowsLighting} from "@/components/AccentSync.vue";
 
 export default {
   name: "SettingsButton",
@@ -118,17 +130,30 @@ export default {
     },
     store() {
       return store
-    }
+    },
+    sectionOptions() {
+      return [
+        {id: 'device', label: this.$t('message.system.settings.sections.device')},
+        {id: 'app', label: this.$t('message.system.settings.sections.app')},
+      ];
+    },
   },
-  components: {ModalButton, ListSetting, BooleanSetting, BigButton, AccessibleModal},
+  components: {ModalButton, ListSetting, BooleanSetting, BigButton, AccessibleModal, Segmented, DeviceSettingsList},
 
   data() {
     return {
+      section: store.hasActiveDevice && store.hasActiveDevice() ? 'device' : 'app',
+      accentFollows: accentFollowsLighting(),
       isShutdown: false,
     }
   },
 
   methods: {
+    setAccentFollows(enabled) {
+      this.accentFollows = enabled;
+      setAccentFollowsLighting(enabled);
+    },
+
     isLanguageSupported() {
       if (store.getConfig() === null) {
         return false;
@@ -440,62 +465,73 @@ export default {
 </script>
 
 <style scoped>
-.settingList > :nth-child(odd) {
-  background-color: var(--ag-surface);
+.sections {
+  margin-bottom: 10px;
 }
 
-.settingList > :nth-child(even) {
-  background-color: var(--ag-surface-2);
+.settingList {
+  display: flex;
+  flex-direction: column;
 }
 
 .recoverDefaults {
   display: flex;
-  height: 20px;
-  padding: 10px;
+  align-items: center;
+  gap: 16px;
+  min-height: 44px;
+  padding: 8px 4px;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--ag-divider);
 }
 
 .recoverDefaults .label {
-  margin: auto;
-  width: 100%;
-  color: var(--ag-text-dim);
+  flex: 1;
+  color: var(--ag-text);
+  font-size: var(--ag-fs-md);
 }
 
 .recoverDefaults .buttons {
   display: flex;
-  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
 }
 
-.recoverDefaults .buttons div button {
+.recoverDefaults .buttons div button,
+.shutdownButton .shutdown {
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--ag-divider);
+  border-radius: var(--ag-radius-sm);
+  background: var(--ag-bg);
+  color: var(--ag-text);
+  font-family: var(--ag-font);
+  font-size: var(--ag-fs-sm);
+  font-weight: 600;
   white-space: nowrap;
-  border: 1px solid var(--ag-text-dim);
-  background-color: transparent;
-  color: var(--ag-text-dim);
-  padding: 3px 8px;
   cursor: pointer;
+  transition: border-color var(--ag-speed) ease, background-color var(--ag-speed) ease;
 }
 
 .recoverDefaults .buttons div button:hover {
-  border: 1px solid var(--ag-text);
-  color: var(--ag-text);
+  border-color: var(--ag-text-dim);
+  background: var(--ag-surface-2);
 }
 
 .shutdownButton {
-  margin: auto;
-  padding: 5px;
+  display: flex;
+  justify-content: flex-end;
+  padding: 14px 4px 2px;
 }
 
 .shutdownButton .shutdown {
-  color: var(--ag-text-dim);
-  border: 1px solid #cc0000;
-  background-color: transparent;
-  padding: 4px;
+  border-color: color-mix(in srgb, var(--ag-accent) 60%, transparent);
+  color: var(--ag-accent-hover);
 }
 
 .shutdownButton .shutdown:hover {
-  cursor: pointer;
-  color: var(--ag-text);
-  border: 1px solid #ff0000;
+  border-color: var(--ag-accent);
+  background: var(--ag-accent);
+  color: #fff;
 }
-
-
 </style>

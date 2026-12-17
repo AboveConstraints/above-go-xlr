@@ -2,7 +2,7 @@ use crate::mic_profile::DEFAULT_MIC_PROFILE_NAME;
 use crate::profile::DEFAULT_PROFILE_NAME;
 use anyhow::{Context, Result};
 use directories::ProjectDirs;
-use goxlr_ipc::{FirmwareSource, GoXLRCommand, LogLevel};
+use goxlr_ipc::{ButtonActionSettings, FirmwareSource, GoXLRCommand, LogLevel};
 use goxlr_types::VodMode;
 use goxlr_types::VodMode::Routable;
 use log::{debug, error, info, warn};
@@ -611,6 +611,55 @@ impl SettingsHandle {
         entry.sampler_pre_buffer = Some(duration);
     }
 
+    // Above: button actions
+    pub async fn get_device_autosave(&self, device_serial: &str) -> bool {
+        let settings = self.settings.read().await;
+        settings
+            .devices
+            .as_ref()
+            .unwrap()
+            .get(device_serial)
+            .and_then(|d| d.autosave)
+            .unwrap_or(true)
+    }
+
+    pub async fn set_device_autosave(&self, device_serial: &str, enabled: bool) {
+        let mut settings = self.settings.write().await;
+        let entry = settings
+            .devices
+            .as_mut()
+            .unwrap()
+            .entry(device_serial.to_owned())
+            .or_insert_with(DeviceSettings::default);
+        entry.autosave = Some(enabled);
+    }
+
+    pub async fn get_device_button_actions(&self, device_serial: &str) -> ButtonActionSettings {
+        let settings = self.settings.read().await;
+        settings
+            .devices
+            .as_ref()
+            .unwrap()
+            .get(device_serial)
+            .and_then(|d| d.button_actions.clone())
+            .unwrap_or_default()
+    }
+
+    pub async fn set_device_button_actions(
+        &self,
+        device_serial: &str,
+        actions: ButtonActionSettings,
+    ) {
+        let mut settings = self.settings.write().await;
+        let entry = settings
+            .devices
+            .as_mut()
+            .unwrap()
+            .entry(device_serial.to_owned())
+            .or_insert_with(DeviceSettings::default);
+        entry.button_actions = Some(actions);
+    }
+
     pub async fn set_device_mute_hold_duration(&self, device_serial: &str, duration: u16) {
         let mut settings = self.settings.write().await;
         let entry = settings
@@ -819,6 +868,12 @@ struct DeviceSettings {
     // VoD 'Mode'
     vod_mode: Option<VodMode>,
 
+    // Above: long-hold button actions (None = never configured = defaults, all off)
+    button_actions: Option<ButtonActionSettings>,
+
+    // Above: save profile changes automatically (None = default, on)
+    autosave: Option<bool>,
+
     // 'Shutdown' commands..
     shutdown_commands: Vec<GoXLRCommand>,
     sleep_commands: Vec<GoXLRCommand>,
@@ -840,6 +895,9 @@ impl Default for DeviceSettings {
             sampler_fade_duration: Some(500),
 
             vod_mode: Some(Routable),
+
+            button_actions: None,
+            autosave: None,
 
             shutdown_commands: vec![],
             sleep_commands: vec![],

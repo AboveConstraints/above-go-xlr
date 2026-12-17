@@ -196,7 +196,7 @@ export default {
   border-radius: 4px;
   color: var(--ag-text-dim);
   cursor: pointer;
-  font-size: 11px;
+  font-size: var(--ag-fs-sm);
   transition: background-color var(--ag-speed) ease, color var(--ag-speed) ease;
 }
 

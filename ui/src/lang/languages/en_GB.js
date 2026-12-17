@@ -23,6 +23,12 @@
 
 export default {
     message: {
+        // Above: shared labels
+        common: {
+            simple: "Simple",
+            advanced: "Advanced",
+        },
+
         // For these, the keys map directly to their GoXLR Channel Names
         channels: {
             All: "All",
@@ -469,7 +475,80 @@ export default {
             }
         },
 
+        // Above: card for a clicked fader / button
+        deviceCard: {
+            hint: "Click a fader or button to set it up · scroll on a fader for volume · right-click for its lights",
+            channel: "Channel",
+            swapHint: "Picking a channel that's on another fader (F1–F4) swaps the two.",
+            swapWith: "Swap with fader {n}",
+            volume: "Volume",
+            muted: "Muted",
+            muteTo: "Mute button mutes",
+            holdAction: "Long hold: {action}",
+            editLights: "Edit lights",
+        },
+
+        // Above: profile save state
+        saveStatus: {
+            saved: "Saved",
+            saving: "Saving…",
+            unsaved: "Unsaved changes",
+            save: "Save",
+        },
+
         lighting: {
+            // Above: Lighting Studio
+            studio: {
+                title: "Lighting Studio",
+                themes: "Themes",
+                random: "Surprise me",
+                clickHint: "Click any light to colour it. Ctrl or Shift adds to the selection.",
+                preview: "Preview",
+                previewOn: "Buttons on",
+                previewOff: "Buttons off",
+                allFaders: "All faders",
+                allMutes: "All mute buttons",
+                allButtons: "All buttons",
+                everything: "Whole device",
+                colours: "Colours",
+                effects: "Effects",
+                nothingSelected: "Pick a part of the GoXLR on the left, or choose a theme above.",
+                multiple: "{n} selected",
+                swap: "Swap",
+                palette: "Colours",
+                custom: "Custom colour",
+                style: "Fader style",
+                whenOff: "When the button is off",
+                animation: "Animation",
+                advanced: "Advanced editor",
+                back: "Back to the studio",
+                parts: {
+                    fader: "Fader {n}",
+                    mute: "Mute {n}",
+                    bleep: "Bleep",
+                    cough: "Mic mute",
+                    accent: "Logo",
+                },
+                slots: {
+                    top: "Top",
+                    bottom: "Bottom",
+                    on: "On",
+                    off: "Off",
+                    colour: "Colour",
+                },
+                styles: {
+                    gradient: "Gradient",
+                    meter: "Meter",
+                    gradientMeter: "Both",
+                    twoColour: "Split",
+                },
+                off: {
+                    dimmed: "Dimmed",
+                    colour2: "Off colour",
+                    dimmedColour2: "Off, dimmed",
+                },
+            },
+
             // These are some common strings that are used in multiple places
             common: {
                 colour: "Colour",
@@ -519,13 +598,41 @@ export default {
 
                     waterfall: "Waterfall Settings",
                     waterfallOff: "Off",
-                }
+                    waterfallDown: "Down",
+                    waterfallUp: "Up",
+                },
+
+                // Above: music-reactive lighting
+                reactive: {
+                    title: "Reactive Lighting",
+                    description: "Make the lights react to audio.",
+                    on: "On",
+                    off: "Off",
+                    mode: "Mode",
+                    source: "Source",
+                    colour: "Colour",
+                    brightness: "Brightness",
+                    speed: "Speed",
+                    modes: {
+                        spectrum: "Spectrum",
+                        pulse: "Pulse",
+                        level: "Level",
+                    },
+                    sources: {
+                        system: "System",
+                        game: "Game",
+                        music: "Music",
+                        chat: "Chat",
+                        broadcast: "Broadcast Mix",
+                        default: "Default Output",
+                    },
+                },
             },
 
             mixer: {
                 faders: {
                     title: "@:message.configuration.faders.title",
-                    channelTitle: "@:message.configuration.faders.channel",
+                    channelTitle: "@:message.configuration.faders.channelTitle",
                 },
 
                 fader: {
@@ -631,6 +738,23 @@ export default {
             // and how they appear in the Mixer, these changes also fall under the hood at the Utility level, so
             // we'll define all the channels here, and 'fix' anything which needs adjustment.
             title: "Routing",
+            quick: {
+                title: "Quick switches",
+                hearMic: "Hear yourself",
+                musicStream: "Music on stream",
+                gameStream: "Game on stream",
+                chatStream: "Chat on stream",
+                systemStream: "System sounds on stream",
+                musicChat: "Music to voice chat",
+                gameChat: "Game to voice chat",
+            },
+            hints: {
+                Headphones: "what you hear",
+                BroadcastMix: "what the stream hears",
+                ChatMic: "what voice chat hears",
+                Sampler: "what the sampler records",
+                LineOut: "line out jack",
+            },
 
             input: "Inputs",
             inputs: {
@@ -686,6 +810,11 @@ export default {
             deviceButton: "Device Settings",
             device: {
                 holdDuration: "Mute Button Hold to Mute All Duration",
+                mix2Behaviour: "{mix} behaviour",
+                autosave: "Save profile changes automatically",
+                autosaveAccessibility: "Saves your profile and mic profile a couple of seconds after any change",
+                vodRoutable: "Routable",
+                vodStreamNoMusic: "Stream Mix (no music)",
                 holdDurationAccessibility: "The duration in milliseconds that the mute button must be held to mute to all channels",
 
                 sampleBuffer: "Sampler Pre-Record Buffer (in seconds)",
@@ -707,8 +836,13 @@ export default {
                 samplerFadeDurationAccessibility: "The duration in milliseconds that the sampler will fade out when playback is stopped",
             },
 
-            settingsButton: "Utility Settings",
+            settingsButton: "Settings",
             settings: {
+                accentFollowsLighting: "App colour follows the GoXLR lighting",
+                sections: {
+                    device: "Device",
+                    app: "App",
+                },
                 language: "Language",
                 useSystem: "Use System Language (if available)",
 
@@ -763,6 +897,72 @@ export default {
 
                 shutdownUtility: "Shutdown GoXLR Above"
             },
+
+            // Above: button actions
+            // Above: sidebar group headings
+            rail: {
+                profiles: "Profiles",
+                controls: "Controls",
+                device: "Device",
+                support: "Support",
+            },
+
+            buttonActions: {
+                muteHold: "Hold for Mute to All",
+                muteHoldHint: "Standard GoXLR: holding a mute button mutes the channel everywhere",
+                mainFaders: "Main faders",
+                mainFadersHint: "What each fader controls normally. Picking a channel that's already on another fader swaps the two.",
+                mainFadersLocked: "Switch back to layer 1 to change the main faders.",
+                swapWith: "{channel} (swap with fader {n})",
+                general: "General",
+                off: "Off",
+                layerSummary: "{channels}",
+                padsSummary: "{n} of 4 set",
+                title: "Button Actions",
+                enable: "Enable button actions",
+                enableHint: "Give the GoXLR buttons extra actions when held. Everything here is off until you switch it on.",
+                holdTime: "Hold for",
+                seconds: "{n}s",
+                buttons: "Buttons",
+                faderMute: "Fader {n} mute",
+                bleep: "Bleep",
+                micMute: "Mic mute",
+                action: "Action",
+                actions: {
+                    None: "Nothing",
+                    ToggleFaderLayer: "Switch fader layer",
+                    ToggleSoundboardMode: "Soundboard mode",
+                    SoundboardStop: "Stop all sounds",
+                    PressShortcut: "Press a keyboard shortcut",
+                },
+                shortcutPlaceholder: "e.g. ctrl+shift+space",
+                shortcutHint: "Keys joined with +, like ctrl+shift+space or alt+f9.",
+                bleepDisabled: "Bleep button doesn't bleep",
+                bleepDisabledHint: "Use the Bleep button only for its action.",
+                layerTitle: "Second fader layer",
+                layerHint: "Holding the layer button swaps the faders to these channels. Each fader only takes over a channel once you move it past that channel's level. Muted faders keep their channel.",
+                fader: "Fader {n}",
+                layerColour: "Fader colour on layer 2",
+                padsTitle: "Soundboard mode pads",
+                padsHint: "While soundboard mode is on, the four fader mute buttons play these sounds.",
+                pad: "Pad {n}",
+                noSound: "No sound",
+                layerActive: "Layer 2 active",
+                soundboardActive: "Soundboard mode on",
+                shortHoldNote: "Mute buttons with an action still mute to All, decided when you let go.",
+            },
+
+            // Above: soundboard
+            soundboard: {
+                title: "Soundboard",
+                empty: "No sounds yet. Add audio files to your samples folder, then reopen this.",
+                playing: "{count} playing",
+                idle: "Nothing playing",
+                stopAll: "Stop all",
+            },
+
+            switchDevice: "Switch Device",
+            selectDevice: "Select Device",
 
             aboutButton: "About GoXLR",
             about: {

@@ -16,7 +16,7 @@ ArchitecturesInstallIn64BitMode=x64
 SetupIconFile=../daemon/resources/goxlr-utility.ico
 CloseApplications=force
 AppPublisher=The GoXLR on Linux Team
-AppPublisherURL=http://github.com/GoXLR-on-Linux
+AppPublisherURL=https://github.com/AboveConstraints/above-go-xlr
 
 [Files]
 Source: "..\target\release\goxlr-daemon.exe";             DestDir: "{app}";       DestName: "goxlr-daemon.exe"

@@ -2,6 +2,14 @@
   <!-- Lets just draw the table.. -->
   <CenteredContainer>
     <GroupContainer :label="$t('message.routing.title')">
+      <div class="routing-stack">
+      <div class="quick" role="group" :aria-label="$t('message.routing.quick.title')">
+        <button v-for="q in quickRoutes" :key="q.id" class="quick-item" :class="{ on: quickOn(q) }"
+                :aria-pressed="quickOn(q)" @click="toggleQuick(q)">
+          <span class="dot" aria-hidden="true"></span>
+          {{ $t(`message.routing.quick.${q.id}`) }}
+        </button>
+      </div>
       <table>
         <thead>
           <tr>
@@ -20,12 +28,15 @@
           <th v-if="output === 'Headphones'" class="rotated" :rowspan="getOutputChannels.length">
             <span>{{ $t('message.routing.output') }}</span></th>
           <SubmixButton :name="output" :display="getOutputString(output)" v-if="submixEnabled()" />
-          <th v-else>{{ getOutputString(output) }}</th>
+          <th v-else>{{ getOutputString(output) }}
+            <small v-if="outputHint(output)" class="out-hint">{{ outputHint(output) }}</small>
+          </th>
           <Cell v-for="input in InputRouting()" :key="input" :enabled="isEnabled(output, input)" :output="output"
             :input="input" :orange="isDeviceMix(output, 'B')" @clicked="handleClick"
             :cell-disabled="!canRoute(output, input)" />
         </tr>
       </table>
+      </div>
     </GroupContainer>
   </CenteredContainer>
 </template>
@@ -49,6 +60,24 @@ export default {
   },
 
   methods: {
+    quickOn(q) {
+      return q.routes.every(([input, output]) => this.isEnabled(output, input));
+    },
+
+    toggleQuick(q) {
+      const next = !this.quickOn(q);
+      for (const [input, output] of q.routes) {
+        if (this.isEnabled(output, input) !== next) {
+          websocket.send_command(store.getActiveSerial(), {"SetRouter": [input, output, next]});
+        }
+      }
+    },
+
+    outputHint(output) {
+      const key = `message.routing.hints.${output}`;
+      return this.$te(key) ? this.$t(key) : "";
+    },
+
     InputRouting() {
       return InputRouting
     },
@@ -130,6 +159,19 @@ export default {
     },
   },
   computed: {
+    // Plain-language switches for the routes people actually change
+    quickRoutes() {
+      return [
+        {id: "hearMic", routes: [["Microphone", "Headphones"]]},
+        {id: "musicStream", routes: [["Music", "BroadcastMix"]]},
+        {id: "gameStream", routes: [["Game", "BroadcastMix"]]},
+        {id: "chatStream", routes: [["Chat", "BroadcastMix"]]},
+        {id: "systemStream", routes: [["System", "BroadcastMix"]]},
+        {id: "musicChat", routes: [["Music", "ChatMic"]]},
+        {id: "gameChat", routes: [["Game", "ChatMic"]]},
+      ];
+    },
+
     getOutputChannels() {
       let outputList = OutputRouting;
 
@@ -203,5 +245,66 @@ tr th {
 
 .hidden {
   background-color: transparent !important;
+}
+.routing-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.quick {
+  justify-content: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.quick-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--ag-divider);
+  border-radius: 999px;
+  background: var(--ag-bg);
+  color: var(--ag-text-dim);
+  font-family: var(--ag-font);
+  font-size: var(--ag-fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--ag-speed) ease;
+}
+
+.quick-item:hover {
+  border-color: var(--ag-text-dim);
+}
+
+.quick-item .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ag-divider);
+}
+
+.quick-item.on {
+  border-color: var(--ag-accent);
+  color: var(--ag-text);
+}
+
+.quick-item.on .dot {
+  background: var(--ag-accent);
+  box-shadow: 0 0 6px var(--ag-accent-glow);
+}
+
+.out-hint {
+  display: block;
+  margin-top: 2px;
+  color: var(--ag-text-dim);
+  font-size: 10.5px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
 }
 </style>

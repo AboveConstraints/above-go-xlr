@@ -130,7 +130,7 @@ button {
   padding: 5px 24px;
   color: var(--ag-text);
   font-family: var(--ag-font);
-  font-size: 12px;
+  font-size: var(--ag-fs-sm);
   background-color: var(--ag-divider);
 }
 

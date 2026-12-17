@@ -8,7 +8,8 @@
       </div>
 
       <div class="rail-scroll">
-        <!-- Profile entries (open in modal) -->
+        <!-- Profiles (open in a shared modal) -->
+        <div class="rail-section">{{ $t('message.system.rail.profiles') }}</div>
         <div class="rail-group">
           <button v-for="entry in entries" :key="entry.key" class="rail-item"
                   @click="openEntry(entry)" :title="entry.label" :aria-label="entry.label">
@@ -23,24 +24,32 @@
           </button>
         </div>
 
-        <div class="rail-divider"></div>
-
-        <!-- System options (each opens its own modal) -->
+        <!-- Things you use while live -->
+        <div class="rail-section">{{ $t('message.system.rail.controls') }}</div>
         <div class="rail-group rail-system">
           <SoundboardButton />
+          <LightingStudio />
+          <ButtonActionsButton />
+        </div>
+
+        <!-- Hardware setup -->
+        <div class="rail-section">{{ $t('message.system.rail.device') }}</div>
+        <div class="rail-group rail-system">
           <MicSetupButton />
           <SwitchDeviceButton v-if="store.getDeviceCount() > 1" />
           <FirmwareUpdateButton />
-          <DeviceSettingsButton />
           <PowerButton />
-          <AboutButton />
-          <LicenseButton />
-          <HelpButton />
         </div>
       </div>
 
       <!-- Footer: utility Settings (gear) pinned at the bottom -->
       <div class="rail-foot">
+        <!-- Help and info sit with Settings, apart from the actions above -->
+        <div class="rail-group rail-system">
+          <HelpButton />
+          <AboutButton />
+          <LicenseButton />
+        </div>
         <SettingsButton />
       </div>
     </nav>
@@ -73,7 +82,8 @@ import SoundboardButton from "@/components/sections/system/modals/SoundboardButt
 import SwitchDeviceButton from "@/components/sections/system/modals/SwitchDeviceButton.vue";
 import FirmwareUpdateButton from "@/components/sections/system/modals/FirmwareUpdateButton.vue";
 import PowerButton from "@/components/sections/system/modals/PowerButton.vue";
-import DeviceSettingsButton from "@/components/sections/system/modals/DeviceSettingsButton.vue";
+import LightingStudio from "@/components/sections/lighting/LightingStudio.vue";
+import ButtonActionsButton from "@/components/sections/system/modals/ButtonActionsButton.vue";
 import AboutButton from "@/components/sections/system/modals/AboutButton.vue";
 import LicenseButton from "@/components/sections/system/modals/LicenseButton.vue";
 import HelpButton from "@/components/sections/system/HelpButton.vue";
@@ -84,7 +94,7 @@ export default {
   components: {
     AccessibleModal, FontAwesomeLayers,
     SoundboardButton, MicSetupButton, SwitchDeviceButton, FirmwareUpdateButton, PowerButton,
-    DeviceSettingsButton, AboutButton, LicenseButton, HelpButton, SettingsButton,
+    ButtonActionsButton, LightingStudio, AboutButton, LicenseButton, HelpButton, SettingsButton,
   },
 
   data() {
@@ -123,9 +133,16 @@ export default {
 
 <style scoped>
 /* In-flow placeholder reserves the collapsed width; the nav is fixed full-height
-   and expands over the content on hover. */
+   and expands over the content on hover.
+   Rule: collapsed and expanded share the exact same item layout (fixed heights,
+   left-aligned icons in a 36px column). Only the rail width and the label
+   opacity change, so nothing moves under the cursor when it expands. */
 .rail-wrap {
-  width: 48px;
+  --rail-collapsed: 48px;
+  --rail-expanded: 212px;
+  --rail-item-h: 36px;
+  --rail-icon-w: 36px;
+  width: var(--rail-collapsed);
   flex-shrink: 0;
 }
 
@@ -137,44 +154,45 @@ export default {
   z-index: 40;
   display: flex;
   flex-direction: column;
-  width: 48px;
+  width: var(--rail-collapsed);
   padding: 8px 6px;
+  box-sizing: border-box;
   background-color: var(--ag-surface);
   border-right: 1px solid var(--ag-divider);
   overflow: hidden;
+  /* collapse immediately */
   transition: width 160ms ease, box-shadow 160ms ease;
 }
 
 .profile-rail:hover {
-  width: 212px;
+  width: var(--rail-expanded);
   box-shadow: 6px 0 28px rgba(0, 0, 0, 0.45);
+  /* small hover-intent delay so passing the mouse over the rail doesn't pop it open */
+  transition-delay: 120ms;
 }
 
 /* Brand */
 .rail-head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 36px;
+  gap: 8px;
+  height: var(--rail-item-h);
   margin-bottom: 8px;
   flex-shrink: 0;
 }
 
 .rail-logo {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
+  margin-left: calc((var(--rail-icon-w) - 36px) / 2);
   flex-shrink: 0;
   border-radius: 7px;
   /* Logo art is transparent with red slashes + white mark, so use a dark
      surface (not the accent fill) so the red reads, with a subtle glow. */
   background-color: var(--ag-surface);
   object-fit: contain;
-  padding: 4px;
+  padding: 1px;
   box-sizing: border-box;
-  box-shadow: 0 0 12px var(--ag-accent-glow);
 }
 
 .rail-brand {
@@ -194,15 +212,11 @@ export default {
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
+  scrollbar-width: none;
 }
 
 .rail-scroll::-webkit-scrollbar {
-  width: 3px;
-}
-
-.rail-scroll::-webkit-scrollbar-thumb {
-  background-color: var(--ag-divider);
-  border-radius: 3px;
+  display: none;
 }
 
 .rail-group {
@@ -211,10 +225,46 @@ export default {
   gap: 2px;
 }
 
-.rail-divider {
+/* Group heading: a thin line when collapsed, a small label when expanded.
+   Same height in both states, so items never move. */
+.rail-section {
+  position: relative;
+  height: 22px;
+  margin-top: 6px;
+  padding-left: 10px;
+  line-height: 22px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: transparent;
+  transition: color 120ms ease;
+}
+
+.rail-section:first-child {
+  margin-top: 0;
+}
+
+.rail-section::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 50%;
   height: 1px;
-  margin: 8px 4px;
   background-color: var(--ag-divider);
+  transition: opacity 120ms ease;
+}
+
+.profile-rail:hover .rail-section {
+  color: var(--ag-text-dim);
+  transition-delay: 160ms;
+}
+
+.profile-rail:hover .rail-section::before {
+  opacity: 0;
+  transition-delay: 160ms;
 }
 
 .rail-foot {
@@ -224,35 +274,85 @@ export default {
   border-top: 1px solid var(--ag-divider);
 }
 
-.rail-item {
+/* ---- Items: own entries and the System BigButtons share one layout ---- */
+.rail-item,
+.rail-system :deep(button.content),
+.rail-foot :deep(button.content) {
   display: flex;
+  flex-direction: row;
   align-items: center;
-  gap: 14px;
+  justify-content: flex-start;
+  gap: 8px;
   width: 100%;
-  padding: 8px 0;
+  height: var(--rail-item-h);
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0;
   border: none;
   border-radius: var(--ag-radius);
-  background-color: transparent;
+  background: transparent;
+  box-shadow: none;
   color: var(--ag-text-dim);
   font-family: var(--ag-font);
-  font-size: 13.5px;
   white-space: nowrap;
   cursor: pointer;
   transition: background-color var(--ag-speed) ease, color var(--ag-speed) ease;
 }
 
-.rail-item:hover {
+.rail-item:hover,
+.rail-system :deep(button.content:hover),
+.rail-foot :deep(button.content:hover) {
   background-color: var(--ag-surface-2);
+  border-color: transparent;
+  box-shadow: none;
   color: var(--ag-text);
 }
 
-.rail-icon {
+.rail-icon,
+.rail-system :deep(.img-section),
+.rail-foot :deep(.img-section) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  font-size: 19px;
+  width: var(--rail-icon-w);
+  height: var(--rail-item-h);
   flex-shrink: 0;
+  font-size: 19px;
+  color: inherit;
+  background: transparent;
+}
+
+.rail-label,
+.rail-system :deep(.iconTitle),
+.rail-foot :deep(.iconTitle) {
+  height: auto;
+  line-height: 1.2;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Labels fade with the rail instead of being removed, so item sizes never change */
+.rail-label,
+.rail-brand,
+.rail-system :deep(.iconTitle),
+.rail-foot :deep(.iconTitle) {
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.profile-rail:hover .rail-label,
+.profile-rail:hover .rail-brand,
+.profile-rail:hover .rail-system :deep(.iconTitle),
+.profile-rail:hover .rail-foot :deep(.iconTitle) {
+  opacity: 1;
+  transition-delay: 160ms;
 }
 
 /* Mic Profiles: microphone with a small crimson "user" badge to differentiate
@@ -271,97 +371,6 @@ export default {
 
 .rail-item:hover .mic-profile-icon .mic-user-badge {
   stroke: var(--ag-surface-2);
-}
-
-/* ---- Restyle the System BigButtons into rail items ---- */
-.rail-system :deep(button.content),
-.rail-foot :deep(button.content) {
-  display: flex !important;
-  flex-direction: row !important;
-  align-items: center !important;
-  gap: 14px !important;
-  width: 100% !important;
-  height: auto !important;
-  min-width: 0 !important;
-  max-width: none !important;
-  padding: 8px 0 !important;
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-  border-radius: var(--ag-radius) !important;
-  cursor: pointer !important;
-}
-
-.rail-system :deep(.img-section),
-.rail-foot :deep(.img-section) {
-  height: auto !important;
-  width: 36px !important;
-  font-size: 19px !important;
-  background: transparent !important;
-  color: var(--ag-text-dim);
-  flex-shrink: 0 !important;
-}
-
-.rail-system :deep(.iconTitle),
-.rail-foot :deep(.iconTitle) {
-  height: auto !important;
-  line-height: 1.2 !important;
-  padding: 0 !important;
-  background: transparent !important;
-  color: var(--ag-text-dim);
-  font-size: 13.5px !important;
-  text-align: left !important;
-  border-top: none !important;
-}
-
-.rail-system :deep(button.content:hover),
-.rail-foot :deep(button.content:hover) {
-  background-color: var(--ag-surface-2) !important;
-  border-radius: var(--ag-radius);
-}
-
-.rail-system :deep(button.content:hover .img-section),
-.rail-system :deep(button.content:hover .iconTitle),
-.rail-foot :deep(button.content:hover .img-section),
-.rail-foot :deep(button.content:hover .iconTitle) {
-  color: var(--ag-text);
-}
-
-/* Collapsed (not hovered): centre icons, hide labels everywhere */
-.profile-rail:not(:hover) .rail-head,
-.profile-rail:not(:hover) .rail-item {
-  justify-content: center;
-  gap: 0;
-}
-
-.profile-rail:not(:hover) .rail-label,
-.profile-rail:not(:hover) .rail-brand {
-  width: 0;
-  opacity: 0;
-  overflow: hidden;
-}
-
-.profile-rail:not(:hover) .rail-system :deep(.iconTitle),
-.profile-rail:not(:hover) .rail-foot :deep(.iconTitle) {
-  display: none;
-}
-
-.profile-rail:not(:hover) .rail-system :deep(button.content),
-.profile-rail:not(:hover) .rail-foot :deep(button.content) {
-  justify-content: center;
-  gap: 0;
-}
-
-/* Expanded: align icons with the logo */
-.profile-rail:hover .rail-item,
-.profile-rail:hover .rail-system :deep(button.content),
-.profile-rail:hover .rail-foot :deep(button.content) {
-  padding-left: 6px;
-}
-
-.rail-label,
-.rail-brand {
-  transition: opacity 120ms ease;
 }
 
 .modal-heading {

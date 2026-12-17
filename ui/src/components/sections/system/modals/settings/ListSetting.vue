@@ -69,7 +69,7 @@ export default {
   <div class="setting">
     <span class="label">{{ label }}</span>
     <div class="input" v-click-outside="close">
-      <button type="button" class="trigger" :aria-label="label" aria-haspopup="listbox" :aria-expanded="is_open"
+      <button type="button" class="trigger field" :aria-label="label" aria-haspopup="listbox" :aria-expanded="is_open"
               @click.stop="toggle" @keydown="onKeydown">
         <span class="value">{{ selectedLabel }}</span>
         <span class="caret" :class="{ open: is_open }" aria-hidden="true"></span>
@@ -85,59 +85,34 @@ export default {
 </template>
 
 <style scoped>
-.setting {
-  display: flex;
-  height: 20px;
-  padding: 10px;
-  color: var(--ag-text-dim);
-}
-
-.setting:focus-within {
-  color: var(--ag-text);
-}
-
-.label {
-  margin: auto;
-  width: 100%;
-}
+@import "./setting-row.css";
 
 .input {
   position: relative;
-  max-width: fit-content;
-  margin: auto;
+  flex-shrink: 0;
 }
 
-/* Closed state: keep the previous minimal, transparent look. */
 .trigger {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  border: 0;
-  background-color: transparent;
+  gap: 10px;
+  min-width: 140px;
+  justify-content: space-between;
+  padding: 0 10px;
   font-family: var(--ag-font);
-  font-size: 20px;
-  color: var(--ag-text-dim);
+  font-size: var(--ag-fs-md);
   cursor: pointer;
-  padding: 0;
 }
 
-.trigger:hover,
-.trigger:focus {
-  color: var(--ag-text);
+.trigger:focus-visible {
   outline: none;
+  border-color: var(--ag-accent);
 }
 
-.trigger .value {
-  text-align: right;
-}
-
-/* CSS caret so we don't depend on an icon set. */
 .caret {
   width: 0;
   height: 0;
-  border-left: 5px solid transparent;
-  border-right: 5px solid transparent;
-  border-top: 6px solid currentColor;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid var(--ag-text-dim);
   transition: transform var(--ag-speed) ease;
 }
 
@@ -156,8 +131,8 @@ export default {
   list-style: none;
   background-color: var(--ag-surface);
   color: var(--ag-text);
-  border: 1px solid var(--ag-text-dim);
-  border-radius: 4px;
+  border: 1px solid var(--ag-divider);
+  border-radius: var(--ag-radius-sm);
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
   z-index: 1000000;
   max-height: 280px;
@@ -166,7 +141,7 @@ export default {
 
 .dropdown .item {
   padding: 6px 15px;
-  font-size: 16px;
+  font-size: var(--ag-fs-md);
   white-space: nowrap;
   cursor: pointer;
   color: var(--ag-text);

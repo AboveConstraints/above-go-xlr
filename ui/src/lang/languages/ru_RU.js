@@ -173,6 +173,7 @@ export default {
         configuration: {
             // This is common between Faders and Cough Buttons
             mute_behaviour: {
+                base: "Заглушить для {channel}",
                 all: "Заглушить для Всего",
                 stream: "Заглушить для @:message.channels.StreamMix",
                 chatMic: "Заглушить для @:message.channels.ChatMic",
@@ -516,7 +517,7 @@ export default {
             mixer: {
                 faders: {
                     title: "@:message.configuration.faders.title",
-                    channelTitle: "@:message.configuration.faders.channel",
+                    channelTitle: "@:message.configuration.faders.channelTitle",
                 },
 
                 fader: {
@@ -694,7 +695,7 @@ export default {
                 lockFadersAccessibility: "Не давать фейдера передвигаться вниз, когда включён Заглушить для Всего",
             },
 
-            settingsButton: "Настройки Утилиты",
+            settingsButton: "Настройки",
             settings: {
                 language: "Язык",
                 useSystem: "Использовать Системный Язык (если доступен)",

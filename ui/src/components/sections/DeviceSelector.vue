@@ -2,7 +2,7 @@
   <div class="device-select">
     <div class="ds-card">
       <div class="ds-brand">Above<span class="ds-brand-accent">GoXLR</span></div>
-      <div class="ds-title">Select Device</div>
+      <div class="ds-title">{{ $t('message.system.selectDevice') }}</div>
 
       <!-- If we've never connected before, and we're not connected now.. -->
       <div v-if="!hasConnected() && !isConnected()" class="ds-state">
@@ -151,7 +151,7 @@ export default {
 }
 
 .ds-title {
-  font-size: 13px;
+  font-size: var(--ag-fs-md);
   text-transform: uppercase;
   letter-spacing: 2px;
   color: var(--ag-text-dim);
@@ -176,7 +176,7 @@ export default {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--ag-fs-md);
   color: var(--ag-text-dim);
 }
 
@@ -209,7 +209,7 @@ export default {
   padding: 8px 14px;
   width: 100%;
   font-family: var(--ag-font);
-  font-size: 13px;
+  font-size: var(--ag-fs-md);
   color: var(--ag-text-dim);
   background-color: transparent;
   border: 1px dashed var(--ag-accent-dim);

@@ -4,10 +4,10 @@
 //! ([[feature-reactive-lighting]]). You feed it raw audio samples (mono f32,
 //! interleaved frames already down-mixed) and it produces:
 //!
-//!   * `intensity()`  — a smoothed 0.0..=1.0 level, auto-gained so quiet and
-//!                       loud tracks both use the full range. Drives brightness.
-//!   * `beat()`       — true on the frame a transient/onset is detected. Can be
-//!                       used to flash/pulse on hits.
+//! * `intensity()`: a smoothed 0.0..=1.0 level, auto-gained so quiet and
+//!   loud tracks both use the full range. Drives brightness.
+//! * `beat()`: true on the frame a transient/onset is detected. Can be
+//!   used to flash/pulse on hits.
 //!
 //! Audio *capture* (cpal loopback/input) and LED *output* (pushing a transient
 //! colour-map override to the device) are deliberately kept out of here so this
@@ -230,7 +230,11 @@ impl ReactiveAnalyser {
                 band.agc_peak = band.agc_peak.max(BAND_FLOOR);
             }
             let norm = (band.envelope / band.agc_peak).clamp(0.0, 1.0);
-            band.level = if band.envelope < BAND_FLOOR { 0.0 } else { norm };
+            band.level = if band.envelope < BAND_FLOOR {
+                0.0
+            } else {
+                norm
+            };
         }
 
         // Track the loudest peak for auto-gain, decaying slowly back down so we
@@ -244,7 +248,11 @@ impl ReactiveAnalyser {
 
         // Normalised, gated intensity.
         let norm = (self.envelope / self.agc_peak).clamp(0.0, 1.0);
-        self.intensity = if self.envelope < self.noise_floor { 0.0 } else { norm };
+        self.intensity = if self.envelope < self.noise_floor {
+            0.0
+        } else {
+            norm
+        };
 
         // Beat detection: compare this block's mean energy against a moving
         // average. A sufficiently large jump (and past the refractory period) is
@@ -289,11 +297,14 @@ impl ReactiveAnalyser {
     }
 
     /// True for the block in which a beat/onset was detected.
+    // Not used by the lighting modes yet; kept for beat-driven effects and tests.
+    #[allow(dead_code)]
     pub fn beat(&self) -> bool {
         self.beat
     }
 
     /// Sample rate this analyser was built for (Hz).
+    #[allow(dead_code)]
     pub fn sample_rate(&self) -> f32 {
         self.sample_rate
     }
@@ -417,7 +428,10 @@ fn find_capture_device(host: &cpal::Host, source: &str) -> Option<cpal::Device> 
                 if let Ok(name) = device.name() {
                     let lname = name.to_lowercase();
                     if lname.contains(&key) && lname.contains("goxlr") {
-                        info!("Reactive lighting: capturing source '{}' ({})", source, name);
+                        info!(
+                            "Reactive lighting: capturing source '{}' ({})",
+                            source, name
+                        );
                         return Some(device);
                     }
                 }
@@ -547,7 +561,11 @@ mod tests {
         for _ in 0..10 {
             a.push(&tone(220.0, 0.8, 48_000, 1024));
         }
-        assert!(a.intensity() > 0.5, "intensity should rise, got {}", a.intensity());
+        assert!(
+            a.intensity() > 0.5,
+            "intensity should rise, got {}",
+            a.intensity()
+        );
     }
 
     #[test]
@@ -558,7 +576,11 @@ mod tests {
         for _ in 0..200 {
             a.push(&tone(220.0, 0.1, 48_000, 1024));
         }
-        assert!(a.intensity() > 0.4, "AGC should lift quiet signal, got {}", a.intensity());
+        assert!(
+            a.intensity() > 0.4,
+            "AGC should lift quiet signal, got {}",
+            a.intensity()
+        );
     }
 
     #[test]

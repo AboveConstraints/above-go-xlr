@@ -100,7 +100,7 @@ export default {
 }
 
 .row-label {
-  font-size: 13px;
+  font-size: var(--ag-fs-md);
   color: var(--ag-text-dim);
   white-space: nowrap;
   overflow: hidden;
@@ -136,7 +136,7 @@ export default {
   border-radius: var(--ag-radius-sm);
   color: var(--ag-text-dim);
   cursor: pointer;
-  font-size: 12px;
+  font-size: var(--ag-fs-sm);
   transition: background-color var(--ag-speed) ease,
               color var(--ag-speed) ease,
               border-color var(--ag-speed) ease;

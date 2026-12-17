@@ -48,7 +48,7 @@ export default {
 }
 
 .title {
-  font-size: 10px;
+  font-size: var(--ag-fs-sm);
   font-weight: 700;
   letter-spacing: 0.18em;
   text-transform: uppercase;

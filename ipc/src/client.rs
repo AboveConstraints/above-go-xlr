@@ -2,6 +2,8 @@ use crate::{DaemonRequest, DaemonStatus, GoXLRCommand, HttpSettings};
 use anyhow::Result;
 use async_trait::async_trait;
 
+// async_trait's expansion trips this lint on newer clippy; nothing to fix in our code.
+#[allow(clippy::double_must_use)]
 #[async_trait]
 pub trait Client {
     async fn send(&mut self, request: DaemonRequest) -> Result<()>;

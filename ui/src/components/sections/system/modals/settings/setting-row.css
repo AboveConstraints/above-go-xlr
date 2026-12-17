@@ -1,0 +1,44 @@
+/* Shared layout for the rows in the Settings and Device Settings modals. */
+.setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+  padding: 4px 4px;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--ag-divider);
+  color: var(--ag-text);
+  font-size: var(--ag-fs-md);
+}
+
+.setting:last-child {
+  border-bottom: none;
+}
+
+.label {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+/* Bordered field shared by dropdowns and number inputs */
+.field {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  box-sizing: border-box;
+  background: var(--ag-bg);
+  border: 1px solid var(--ag-divider);
+  border-radius: var(--ag-radius-sm);
+  color: var(--ag-text);
+  transition: border-color var(--ag-speed) ease;
+}
+
+.field:hover {
+  border-color: var(--ag-text-dim);
+}
+
+.field:focus-within {
+  border-color: var(--ag-accent);
+}

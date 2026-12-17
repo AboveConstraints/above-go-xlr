@@ -8,10 +8,14 @@
 
         <!-- ===== Main content ===== -->
         <main class="content">
+          <SaveStatus/>
+          <AccentSync/>
           <h1 class="sr-only">{{ $t('message.navigation.accessibilityDeviceSection') }}</h1>
           <div aria-hidden="true" class="visualiser">
             <GoXLRVisualiser :highlighted-areas="this.visualiserHighlightAreas" @area-click="onAreaClicked"/>
           </div>
+          <p class="device-hint">{{ $t('message.deviceCard.hint') }}</p>
+          <DeviceCard ref="deviceCard"/>
           <Tabs ref="device-tabs" variant="pill" centered @on-change="onTabChange"
                 :label="$t('message.navigation.accessibilityDeviceSection')">
             <Tab id="mixer" :name="$t('message.navigation.mixer')">
@@ -22,14 +26,6 @@
             <Tab id="mic" :name="$t('message.navigation.microphone')" selected>
               <Mic/>
             </Tab>
-            <Tab id="configuration" :name="$t('message.navigation.configuration')">
-              <ContentContainer>
-                <CenteredContainer>
-                  <Faders ref="faders" @on-fader-channel-change="onFaderChannelChange"/>
-                  <Cough/>
-                </CenteredContainer>
-              </ContentContainer>
-            </Tab>
             <Tab id="effects" v-if="!isDeviceMini()" :name="$t('message.navigation.effects')">
               <EffectsTab ref="effects" @on-effect-preset-change="onEffectPresetChange"/>
             </Tab>
@@ -37,9 +33,6 @@
               <ContentContainer>
                 <SamplerTab ref="sampler" @on-sample-bank-change="onSampleBankChange"/>
               </ContentContainer>
-            </Tab>
-            <Tab id="lighting" :name="$t('message.navigation.lighting')">
-              <LightingTab ref="lighting" @on-lighting-changed="onLightingDataChange"/>
             </Tab>
             <Tab id="routing" :name="$t('message.navigation.routing')">
               <ContentContainer>
@@ -129,10 +122,12 @@ import {store} from "@/store";
 import Cough from "@/components/sections/Cough.vue";
 import {runWebsocket, websocket} from "@/util/sockets";
 import SystemComponent from "@/components/sections/System.vue";
+import SaveStatus from "@/components/SaveStatus.vue";
+import DeviceCard from "@/components/DeviceCard.vue";
+import AccentSync from "@/components/AccentSync.vue";
 import ProfileSidebar from "@/components/sections/files/ProfileSidebar.vue";
 import EffectsTab from "@/components/sections/EffectsTab.vue";
 import {isDeviceMini} from "@/util/util";
-import LightingTab from "@/components/sections/lighting/LightingTab.vue";
 import SamplerTab from "@/components/sections/SamplerTab.vue";
 import ContentContainer from "@/components/containers/ContentContainer.vue";
 import CenteredContainer from "@/components/containers/CenteredContainer.vue";
@@ -152,11 +147,13 @@ export default {
     Language,
     VersionCheck,
     GoXLRVisualiser,
+    SaveStatus,
+    DeviceCard,
+    AccentSync,
     A11yNotifications,
     CenteredContainer,
     ContentContainer,
     SamplerTab,
-    LightingTab,
     EffectsTab,
     ProfileSidebar,
     SystemComponent,
@@ -264,29 +261,6 @@ export default {
       this.visualiserHighlightAreas = [HighlightArea[`SAMPLER_BANK_${activeBank}`]];
     },
 
-    onLightingDataChange() {
-      let lightingData = this.$refs.lighting.getNodes();
-
-      // mixer channels
-      if (lightingData[0] === "mixer")
-        this.visualiserHighlightAreas = [HighlightArea[`CHANNEL_${lightingData[1]}`]];
-
-      // effect presets
-      else if (lightingData[0] === "effects")
-        this.visualiserHighlightAreas = [HighlightArea[`EFFECTS_PRESET${lightingData[1].slice(-1)}`]];
-
-      // sampler banks
-      else if (lightingData[0] === "sampler")
-        this.visualiserHighlightAreas = [HighlightArea[`SAMPLER_BANK_${lightingData[1].slice(-1)}`]];
-
-      // cough
-      else if (lightingData[0] === "cough")
-        this.visualiserHighlightAreas = [HighlightArea.COUGH];
-
-      // nothing
-      else this.visualiserHighlightAreas = [];
-    },
-
     onFirmwareClicked() {
       if (store.getActiveDevice() === null || store.getActiveDevice() === undefined) {
         // This should never happen, the message only shows if there's an active device!
@@ -297,9 +271,9 @@ export default {
 
     onAreaClicked(area) {
       if (area.alt) {
-        // All right click behaviour is handled by the Lighting Tab (saves sub-tab headaches)
-        this.$refs["device-tabs"].selectTabById("lighting");
-        this.$nextTick(() => this.$refs.lighting.activateArea(area.area));
+        // Right click opens the Lighting Studio on that part of the device
+        const name = Object.keys(HighlightArea).find(k => HighlightArea[k] === area.area);
+        window.dispatchEvent(new CustomEvent("ag-open-lighting", {detail: name}));
         return;
       }
 
@@ -360,13 +334,9 @@ export default {
       }
     },
 
+    // Above: clicking the device opens a card for that fader / the mic mute button
     loadConfigurationTab(channel = undefined) {
-      this.$refs['device-tabs'].selectTabById("configuration");
-      if (channel !== undefined) {
-        this.$nextTick(() => {
-          this.$refs.faders.channelChanged(channel);
-        });
-      }
+      this.$refs.deviceCard.open(channel === undefined ? "Cough" : channel);
     },
 
     loadSampleBank(bank) {
@@ -476,7 +446,7 @@ export default {
 
 #main {
   width: 100%;
-  font-size: 10pt;
+  font-size: var(--ag-fs-md);
 }
 </style>
 
@@ -498,7 +468,14 @@ export default {
 .visualiser {
   width: 100%;
   max-width: 250px;
-  margin: 0 auto 18px auto;
+  margin: 0 auto 4px auto;
+}
+
+.device-hint {
+  margin: 0 0 14px;
+  color: var(--ag-text-dim);
+  font-size: var(--ag-fs-sm);
+  text-align: center;
 }
 
 

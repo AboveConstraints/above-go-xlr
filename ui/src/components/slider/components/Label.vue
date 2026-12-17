@@ -20,7 +20,7 @@ export default {
   padding: 0 4px 10px;
   color: v-bind(textColour);
 
-  font-size: 9px;
+  font-size: var(--ag-fs-sm);
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;

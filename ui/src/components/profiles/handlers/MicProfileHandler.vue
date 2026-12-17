@@ -109,7 +109,7 @@ export default {
   border: 1px solid var(--ag-divider);
   border-left: 2px solid var(--ag-accent);
   border-radius: var(--ag-radius);
-  font-size: 12px;
+  font-size: var(--ag-fs-sm);
   font-weight: 600;
   color: var(--ag-text);
   max-width: 200px;
@@ -137,7 +137,7 @@ export default {
   border-radius: var(--ag-radius);
   color: var(--ag-text-dim);
   font-family: var(--ag-font);
-  font-size: 11px;
+  font-size: var(--ag-fs-sm);
   font-weight: 600;
   letter-spacing: 0.05em;
   cursor: pointer;

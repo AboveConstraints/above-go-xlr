@@ -173,6 +173,7 @@ export default {
         configuration: {
             // This is common between Faders and Cough Buttons
             mute_behaviour: {
+                base: "Muet vers {channel}",
                 all: "Muet vers @:message.channels.All",
                 stream: "Muet vers @:message.channels.StreamMix",
                 chatMic: "Muet vers @:message.channels.ChatMic",
@@ -516,7 +517,7 @@ export default {
             mixer: {
                 faders: {
                     title: "@:message.configuration.faders.title",
-                    channelTitle: "@:message.configuration.faders.channel",
+                    channelTitle: "@:message.configuration.faders.channelTitle",
                 },
 
                 fader: {
@@ -694,7 +695,7 @@ export default {
                 lockFadersAccessibility: "Empêche les curseurs de descendre lorsque la mise en sourdine générale est activée.",
             },
 
-            settingsButton: "Paramètres de l'Utilitaire",
+            settingsButton: "Paramètres",
             settings: {
                 language: "Langue",
                 useSystem: "Utiliser la langue du système (si disponible)",

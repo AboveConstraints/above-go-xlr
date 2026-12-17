@@ -399,6 +399,19 @@ impl ProfileAdapter {
         Ok(())
     }
 
+    // Above: read a fader's two colours as "RRGGBB" strings.
+    pub fn get_fader_colours(&self, fader: FaderName) -> (String, String) {
+        let colours = self
+            .profile
+            .settings()
+            .fader(standard_to_profile_fader(fader))
+            .colour_map();
+        (
+            colours.colour_or_default(0).to_rgb(),
+            colours.colour_or_default(1).to_rgb(),
+        )
+    }
+
     pub fn get_scribble_image(&self, fader: FaderName, path: &Path) -> [u8; 1024] {
         let scribble = self
             .profile

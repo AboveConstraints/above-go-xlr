@@ -199,6 +199,12 @@ pub enum GoXLRCommand {
     // Above: soundboard — play an audio file (from the samples folder) through
     // the GoXLR Sample channel. Works on the Mini too.
     SoundboardPlay(String),
+    // Above: stop everything the soundboard is playing.
+    SoundboardStop,
+    // Above: replace the whole button-actions configuration (saved per device).
+    SetButtonActions(ButtonActionSettings),
+    // Above: save profile changes automatically (per device, default on).
+    SetAutosave(bool),
 
     SetFaderDisplayStyle(FaderName, FaderDisplayStyle),
     SetFaderColours(FaderName, String, String),

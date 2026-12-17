@@ -1,60 +1,31 @@
 <script>
+import Toggle from "@/components/design/Toggle.vue";
+
 export default {
   emits: ['change'],
-
   name: "BooleanSetting",
+  components: {Toggle},
+
   props: {
     label: {type: String, required: true},
     description: {type: String, required: true},
     enabled: {type: Boolean, required: true},
   },
-
-  methods: {
-    onChange() {
-      this.$emit('change', !this.enabled);
-    },
-  }
 }
 </script>
 
 <template>
-  <div class="setting" @click="onChange">
-    <div class="label">{{ label }}</div>
-    <div class="input" @click="onChange" role="checkbox" :aria-valuenow="enabled" :aria-label="label"
-         :aria-description="description" :aria-checked="enabled" @keydown.space="onChange" @keydown.enter="onChange"
-         tabindex="0">
-      <font-awesome-icon v-if="enabled" icon="fa-solid fa-square-check"/>
-      <font-awesome-icon v-else icon="fa-solid fa-square"/>
-    </div>
+  <div class="setting" @click.self="$emit('change', !enabled)">
+    <span class="label" @click="$emit('change', !enabled)">{{ label }}</span>
+    <Toggle :model-value="enabled" :aria-label="label" :aria-description="description"
+            @update:model-value="v => $emit('change', v)"/>
   </div>
 </template>
 
 <style scoped>
+@import "./setting-row.css";
+
 .setting {
   cursor: pointer;
-  display: flex;
-  height: 20px;
-  padding: 10px;
-  color: var(--ag-text-dim);
-}
-
-.setting:focus-within {
-  color: var(--ag-text);
-}
-
-.setting:hover {
-  cursor: pointer;
-  color: var(--ag-text);
-}
-
-.label {
-  margin: auto;
-  width: 100%;
-}
-
-.input {
-  max-width: fit-content;
-  font-size: 20px;
-  margin: auto;
 }
 </style>

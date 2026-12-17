@@ -16,6 +16,7 @@ use goxlr_ipc::{
     Display, FaderStatus, GoXLRCommand, HardwareStatus, Levels, MicSettings, MixerStatus,
     SampleProcessState, Settings,
 };
+use goxlr_profile_loader::components::colours::Colour;
 use goxlr_profile_loader::components::mute::MuteFunction;
 use goxlr_types::{
     Button, ChannelName, DeviceType, DisplayModeComponents, EffectBankPresets, EffectKey,
@@ -30,7 +31,6 @@ use goxlr_usb::channelstate::ChannelState::{Muted, Unmuted};
 use goxlr_usb::colouring::ColourTargets;
 use goxlr_usb::device::base::FullGoXLRDevice;
 use goxlr_usb::routing::{InputDevice, OutputDevice};
-use goxlr_profile_loader::components::colours::Colour;
 
 use crate::SettingsHandle;
 use crate::audio::{AudioFile, AudioHandler};
@@ -77,7 +77,42 @@ pub struct Device<'a> {
     reactive: Option<crate::audio_reactive::ReactiveController>,
     reactive_mode: goxlr_types::ReactiveMode,
     reactive_settings: goxlr_types::ReactiveSettings,
+
+    // Above: long-hold button actions, fader layers and soundboard mode.
+    // All inert unless enabled in `button_actions`.
+    button_actions: goxlr_ipc::ButtonActionSettings,
+    layer_active: bool,
+    layer_saved: Option<EnumMap<FaderName, SavedFader>>,
+    fader_pickup: EnumMap<FaderName, Option<Pickup>>,
+    soundboard_mode: bool,
+
+    // Above: autosave. `profile_dirty` is set by anything that changes the
+    // profile; it's saved once nothing has changed for AUTOSAVE_DELAY.
+    autosave: bool,
+    profile_dirty: bool,
+    last_change: Option<Instant>,
 }
+
+const AUTOSAVE_DELAY: Duration = Duration::from_secs(2);
+
+/// Above: a fader's normal-layer setup, restored when leaving the second layer.
+#[derive(Debug, Default, Clone)]
+struct SavedFader {
+    channel: Option<ChannelName>,
+    top: String,
+    bottom: String,
+}
+
+/// Above: Mini "pickup" after a layer switch. The fader leaves the channel at
+/// `target` until it's moved past that level, so the volume never jumps.
+#[derive(Debug, Copy, Clone)]
+struct Pickup {
+    target: u8,
+    from_below: bool,
+}
+
+/// How close (0-255) the fader must get to the channel level to pick it up.
+const PICKUP_WINDOW: u8 = 6;
 
 #[derive(Debug, Default, Copy, Clone)]
 struct PauseUntil {
@@ -89,6 +124,8 @@ struct PauseUntil {
 struct ButtonState {
     press_time: Option<Instant>,
     hold_handled: bool,
+    // Above: the long-hold button action has fired for this press
+    long_handled: bool,
 }
 
 // Used when loading profiles to provide the previous
@@ -215,6 +252,8 @@ impl<'a> Device<'a> {
         }
 
         let hold_time = settings_handle.get_device_hold_time(&serial).await;
+        let button_actions = settings_handle.get_device_button_actions(&serial).await;
+        let autosave = settings_handle.get_device_autosave(&serial).await;
         let vc_mute_also_mute_cm = settings_handle
             .get_device_chat_mute_mutes_mic_to_chat(&serial)
             .await;
@@ -248,7 +287,25 @@ impl<'a> Device<'a> {
             reactive: None,
             reactive_mode: goxlr_types::ReactiveMode::default(),
             reactive_settings: goxlr_types::ReactiveSettings::default(),
+
+            button_actions,
+            layer_active: false,
+            layer_saved: None,
+            fader_pickup: EnumMap::default(),
+            soundboard_mode: false,
+
+            autosave,
+            profile_dirty: false,
+            last_change: None,
         };
+
+        // Above: the GoXLR Mini's faders aren't motorised, so the profile's saved
+        // volumes can't move them. Read where the faders physically are first and
+        // use those, otherwise volume and fader position disagree until each fader
+        // is touched. (The full-size GoXLR moves its faders to match the profile.)
+        if device.is_device_mini() {
+            device.sync_volumes_from_physical_faders();
+        }
 
         device.apply_profile(None).await?;
         device.apply_mic_profile().await?;
@@ -380,6 +437,17 @@ impl<'a> Device<'a> {
             button_down: button_states,
             profile_name: self.profile.name().to_owned(),
             mic_profile_name: self.mic_profile.name().to_owned(),
+            reactive_lighting: goxlr_ipc::ReactiveLighting {
+                enabled: self.reactive.is_some(),
+                mode: self.reactive_mode,
+                settings: self.reactive_settings.clone(),
+            },
+            soundboard_playing: crate::audio::soundboard_playing(),
+            button_actions: self.button_actions.clone(),
+            fader_layer_active: self.layer_active,
+            soundboard_mode_active: self.soundboard_mode,
+            profile_dirty: self.profile_dirty,
+            autosave: self.autosave,
         }
     }
 
@@ -445,6 +513,8 @@ impl<'a> Device<'a> {
                 | GoXLRCommand::SetMonitorWithFx(_)
                 | GoXLRCommand::SetSamplerResetOnClear(_)
                 | GoXLRCommand::SetLockFaders(_)
+                | GoXLRCommand::SetButtonActions(_)
+                | GoXLRCommand::SetAutosave(_)
                 => {
                     if !avoid_write {
                         let _ = self.perform_command(command).await;
@@ -532,6 +602,31 @@ impl<'a> Device<'a> {
 
         // Find any buttons that have been held, and action if needed.
         for button in self.last_buttons {
+            // Above: long-hold button actions.
+            if let Some(action) = self.bound_action(button) {
+                if !self.button_states[button].long_handled
+                    && let Some(time) = self.button_states[button].press_time
+                    && time.elapsed() >= self.long_hold_time()
+                {
+                    self.button_states[button].long_handled = true;
+                    if let Err(error) = self.run_button_action(action).await {
+                        error!("Button action failed: {}", error);
+                    }
+                    state_updated = true;
+                }
+
+                // A fader mute button with an action defers its normal short hold
+                // ('mute to all') to release, so a long hold doesn't also mute.
+                if Self::fader_for_mute_button(button).is_some() {
+                    continue;
+                }
+            }
+
+            // Above: in soundboard mode the fader mute buttons are pads, no hold.
+            if self.soundboard_mode && Self::fader_for_mute_button(button).is_some() {
+                continue;
+            }
+
             if !self.button_states[button].hold_handled
                 && let Some(time) = self.button_states[button].press_time
                 && time.elapsed() > self.hold_time
@@ -544,6 +639,9 @@ impl<'a> Device<'a> {
             }
         }
 
+        if state_updated {
+            self.mark_dirty();
+        }
         Ok(state_updated)
     }
 
@@ -562,6 +660,7 @@ impl<'a> Device<'a> {
             self.button_states[button] = ButtonState {
                 press_time: Some(Instant::now()),
                 hold_handled: false,
+                long_handled: false,
             };
 
             if let Err(error) = self.on_button_down(button).await {
@@ -583,12 +682,16 @@ impl<'a> Device<'a> {
             self.button_states[button] = ButtonState {
                 press_time: None,
                 hold_handled: false,
+                long_handled: false,
             };
 
             changed = true;
         }
 
         self.last_buttons = state.pressed;
+        if changed {
+            self.mark_dirty();
+        }
         Ok(changed)
     }
 
@@ -600,7 +703,9 @@ impl<'a> Device<'a> {
                 self.handle_cough_mute(true, false, false, false).await?;
             }
             Buttons::Bleep => {
-                self.handle_swear_button(true).await?;
+                if !self.bleep_disabled() {
+                    self.handle_swear_button(true).await?;
+                }
             }
             Buttons::SamplerBottomLeft => {
                 self.handle_sample_button_down(SampleButtons::BottomLeft)
@@ -659,6 +764,13 @@ impl<'a> Device<'a> {
             "Handling Button Release: {:?}, Has Long Press Handled: {:?}",
             button, state.hold_handled
         );
+
+        // Above: button actions / soundboard mode may take over the release.
+        if self.above_button_up(button, state).await? {
+            self.update_button_states()?;
+            return Ok(());
+        }
+
         match button {
             Buttons::Fader1Mute => {
                 if !state.hold_handled {
@@ -689,7 +801,9 @@ impl<'a> Device<'a> {
                     .await?;
             }
             Buttons::Bleep => {
-                self.handle_swear_button(false).await?;
+                if !self.bleep_disabled() {
+                    self.handle_swear_button(false).await?;
+                }
             }
             Buttons::EffectSelect1 => {
                 if self.profile.get_active_effect_bank() != EffectBankPresets::Preset1 {
@@ -1668,6 +1782,297 @@ impl<'a> Device<'a> {
         muted_to_all || (muted_to_x && mute_function == MuteFunction::All)
     }
 
+    // ---------------------------------------------------------------------
+    // Above: button actions, fader layers, soundboard mode
+    // ---------------------------------------------------------------------
+
+    fn long_hold_time(&self) -> Duration {
+        Duration::from_millis(self.button_actions.hold_ms.max(500) as u64)
+    }
+
+    fn bleep_disabled(&self) -> bool {
+        self.button_actions.enabled && self.button_actions.bleep_disabled
+    }
+
+    fn fader_for_mute_button(button: Buttons) -> Option<FaderName> {
+        match button {
+            Buttons::Fader1Mute => Some(FaderName::A),
+            Buttons::Fader2Mute => Some(FaderName::B),
+            Buttons::Fader3Mute => Some(FaderName::C),
+            Buttons::Fader4Mute => Some(FaderName::D),
+            _ => None,
+        }
+    }
+
+    fn action_button_for(button: Buttons) -> Option<goxlr_ipc::ActionButton> {
+        use goxlr_ipc::ActionButton;
+        match button {
+            Buttons::Fader1Mute => Some(ActionButton::Fader1Mute),
+            Buttons::Fader2Mute => Some(ActionButton::Fader2Mute),
+            Buttons::Fader3Mute => Some(ActionButton::Fader3Mute),
+            Buttons::Fader4Mute => Some(ActionButton::Fader4Mute),
+            Buttons::Bleep => Some(ActionButton::Bleep),
+            Buttons::MicrophoneMute => Some(ActionButton::MicrophoneMute),
+            _ => None,
+        }
+    }
+
+    /// The enabled long-hold action for a button, if any.
+    fn bound_action(&self, button: Buttons) -> Option<goxlr_ipc::ButtonAction> {
+        if !self.button_actions.enabled {
+            return None;
+        }
+        let binding = self
+            .button_actions
+            .bindings
+            .get(&Self::action_button_for(button)?)?;
+        if !binding.enabled || binding.action == goxlr_ipc::ButtonAction::None {
+            return None;
+        }
+        Some(binding.action.clone())
+    }
+
+    async fn run_button_action(&mut self, action: goxlr_ipc::ButtonAction) -> Result<()> {
+        use goxlr_ipc::ButtonAction;
+        info!("Button action: {:?}", action);
+        match action {
+            ButtonAction::None => {}
+            ButtonAction::ToggleFaderLayer => {
+                self.set_fader_layer(!self.layer_active).await?;
+            }
+            ButtonAction::ToggleSoundboardMode => {
+                self.soundboard_mode = !self.soundboard_mode;
+                self.update_button_states()?;
+            }
+            ButtonAction::SoundboardStop => {
+                crate::audio::stop_soundboard();
+            }
+            ButtonAction::PressShortcut(shortcut) => {
+                if shortcut.trim().is_empty() {
+                    warn!("Shortcut action has no shortcut set");
+                } else {
+                    crate::shortcut::press_shortcut(&shortcut)?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Release handling for button actions and soundboard mode. Returns true when
+    /// the release was fully handled here (normal handling is skipped).
+    async fn above_button_up(&mut self, button: Buttons, state: &ButtonState) -> Result<bool> {
+        let fader = Self::fader_for_mute_button(button);
+
+        // Soundboard mode: fader mute buttons play their pad.
+        if self.soundboard_mode
+            && let Some(fader) = fader
+        {
+            if !state.long_handled {
+                let pad = self.button_actions.soundboard_pads[fader as usize].clone();
+                match pad {
+                    Some(name) if !name.is_empty() => {
+                        let dir = self.settings.get_samples_directory().await;
+                        crate::audio::play_soundboard_file(name.clone(), dir.join(&name))?;
+                    }
+                    _ => debug!("No soundboard pad set for fader {}", fader),
+                }
+            }
+            return Ok(true);
+        }
+
+        if self.bound_action(button).is_none() {
+            return Ok(false);
+        }
+
+        if let Some(fader) = fader {
+            if !state.long_handled {
+                // Normal behaviour, with the short hold ('mute to all') decided on release.
+                let held = state
+                    .press_time
+                    .map(|time| time.elapsed() >= self.hold_time)
+                    .unwrap_or(false);
+                self.handle_fader_mute(fader, held).await?;
+            }
+            return Ok(true);
+        }
+
+        // Bleep and Mic Mute keep their normal release handling.
+        Ok(false)
+    }
+
+    async fn set_button_actions(&mut self, actions: goxlr_ipc::ButtonActionSettings) -> Result<()> {
+        // Every layer channel must be different, or the fader swaps can't be undone.
+        let channels = actions.layer.channels;
+        for (i, channel) in channels.iter().enumerate() {
+            if channels[..i].contains(channel) {
+                bail!("Each fader on the second layer needs a different channel");
+            }
+        }
+        if !actions.layer.colour.is_empty() {
+            Colour::fromrgb(&actions.layer.colour)?;
+        }
+
+        // Leave any active mode that is being switched off.
+        let layer_still_bound = actions.enabled
+            && actions.bindings.values().any(|binding| {
+                binding.enabled && binding.action == goxlr_ipc::ButtonAction::ToggleFaderLayer
+            });
+        let soundboard_still_bound = actions.enabled
+            && actions.bindings.values().any(|binding| {
+                binding.enabled && binding.action == goxlr_ipc::ButtonAction::ToggleSoundboardMode
+            });
+
+        if !layer_still_bound {
+            self.set_fader_layer(false).await?;
+        }
+        if !soundboard_still_bound {
+            self.soundboard_mode = false;
+        }
+
+        self.button_actions = actions.clone();
+        self.settings
+            .set_device_button_actions(self.serial(), actions)
+            .await;
+        self.settings.save().await;
+        self.update_button_states()?;
+        Ok(())
+    }
+
+    /// Switch between the normal faders and the second layer.
+    async fn set_fader_layer(&mut self, on: bool) -> Result<()> {
+        if on == self.layer_active {
+            return Ok(());
+        }
+
+        if on {
+            let mut saved: EnumMap<FaderName, SavedFader> = EnumMap::default();
+            let channels = self.button_actions.layer.channels;
+            let colour = self.button_actions.layer.colour.clone();
+
+            for fader in FaderName::iter() {
+                let (top, bottom) = self.profile.get_fader_colours(fader);
+                saved[fader] = SavedFader {
+                    channel: None,
+                    top,
+                    bottom,
+                };
+
+                let current = self.profile.get_fader_assignment(fader);
+                let target = channels[fader as usize];
+
+                // A muted fader keeps its channel, so nothing gets unmuted by a layer switch.
+                if self.is_fader_muted(fader) {
+                    info!("Fader {} is muted, keeping {} on it", fader, current);
+                } else if current != target {
+                    saved[fader].channel = Some(current);
+                    self.assign_fader_keep_level(fader, target).await?;
+                }
+
+                if !colour.is_empty() {
+                    self.profile
+                        .set_fader_colours(fader, colour.clone(), colour.clone())?;
+                }
+            }
+
+            self.layer_saved = Some(saved);
+            self.layer_active = true;
+        } else {
+            self.layer_active = false;
+            if let Some(saved) = self.layer_saved.take() {
+                for fader in FaderName::iter() {
+                    if let Some(channel) = saved[fader].channel {
+                        if self.is_fader_muted(fader) {
+                            info!(
+                                "Fader {} is muted, leaving it on its current channel",
+                                fader
+                            );
+                        } else if self.profile.get_fader_assignment(fader) != channel {
+                            self.assign_fader_keep_level(fader, channel).await?;
+                        }
+                    }
+                    self.profile.set_fader_colours(
+                        fader,
+                        saved[fader].top.clone(),
+                        saved[fader].bottom.clone(),
+                    )?;
+                }
+            }
+        }
+
+        info!("Fader layer {}", if on { "2 active" } else { "1 active" });
+        self.load_colour_map().await?;
+        self.update_button_states()?;
+        Ok(())
+    }
+
+    fn is_fader_muted(&self, fader: FaderName) -> bool {
+        let (muted_to_x, muted_to_all, _) = self.profile.get_mute_button_state(fader);
+        muted_to_x || muted_to_all
+    }
+
+    /// Put a channel on a fader without changing the channel's volume. On the Mini
+    /// the fader then has to 'pick up' the channel before it controls it.
+    async fn assign_fader_keep_level(
+        &mut self,
+        fader: FaderName,
+        channel: ChannelName,
+    ) -> Result<()> {
+        self.set_fader(fader, channel).await?;
+
+        let target = self.profile.get_channel_volume(channel);
+        self.goxlr.set_volume(channel, target)?;
+
+        if self.is_device_mini() {
+            let physical = self.fader_last_seen[fader];
+            self.fader_pickup[fader] = if physical.abs_diff(target) > PICKUP_WINDOW {
+                Some(Pickup {
+                    target,
+                    from_below: physical < target,
+                })
+            } else {
+                None
+            };
+        }
+        Ok(())
+    }
+
+    /// Forget the layer without touching the device (used when a profile replaces the faders).
+    fn reset_fader_layer_state(&mut self) {
+        self.layer_active = false;
+        self.layer_saved = None;
+        self.fader_pickup = EnumMap::default();
+    }
+
+    /// Above: copy the physical fader positions into the profile's channel volumes
+    /// (for the channel assigned to each fader). Used on the Mini at startup.
+    fn sync_volumes_from_physical_faders(&mut self) {
+        let state = match self.goxlr.get_button_states() {
+            Ok(state) => state,
+            Err(error) => {
+                warn!(
+                    "Couldn't read fader positions, using profile volumes: {}",
+                    error
+                );
+                return;
+            }
+        };
+
+        for fader in FaderName::iter() {
+            let volume = state.volumes[fader as usize];
+            let channel = self.profile.get_fader_assignment(fader);
+            debug!(
+                "Fader {} is physically at {}, applying to {}",
+                fader, volume, channel
+            );
+
+            if let Err(error) = self.profile.set_channel_volume(channel, volume) {
+                warn!("Couldn't apply fader position for {}: {}", channel, error);
+                continue;
+            }
+            self.fader_last_seen[fader] = volume;
+        }
+    }
+
     async fn update_volumes_to(&mut self, volumes: [u8; 4]) -> Result<bool> {
         let mut value_changed = false;
 
@@ -1676,6 +2081,24 @@ impl<'a> Device<'a> {
             if self.is_device_mini() {
                 if new_volume == self.fader_last_seen[fader] {
                     continue;
+                }
+
+                // Above: after a layer switch, hold the channel at its own level
+                // until the fader is moved past it.
+                if let Some(pickup) = self.fader_pickup[fader] {
+                    let reached = if pickup.from_below {
+                        new_volume.saturating_add(PICKUP_WINDOW) >= pickup.target
+                    } else {
+                        new_volume <= pickup.target.saturating_add(PICKUP_WINDOW)
+                    };
+                    if !reached {
+                        self.fader_last_seen[fader] = new_volume;
+                        let channel = self.profile.get_fader_assignment(fader);
+                        self.goxlr.set_volume(channel, pickup.target)?;
+                        continue;
+                    }
+                    debug!("Fader {} picked up its channel at {}", fader, new_volume);
+                    self.fader_pickup[fader] = None;
                 }
             } else if self.fader_pause_until[fader].paused {
                 let until = self.fader_pause_until[fader].until;
@@ -1874,6 +2297,94 @@ impl<'a> Device<'a> {
     }
 
     pub async fn perform_command(&mut self, command: GoXLRCommand) -> Result<()> {
+        let changes_profile = Self::command_changes_profile(&command);
+        let saves_profile = matches!(
+            command,
+            GoXLRCommand::SaveProfile()
+                | GoXLRCommand::SaveProfileAs(_)
+                | GoXLRCommand::LoadProfile(_, _)
+                | GoXLRCommand::NewProfile(_)
+        );
+
+        self.perform_command_inner(command).await?;
+
+        if saves_profile {
+            self.profile_dirty = false;
+            self.last_change = None;
+        } else if changes_profile {
+            self.mark_dirty();
+        }
+        Ok(())
+    }
+
+    // Above: commands that don't touch the profile file (settings, playback, saving...)
+    fn command_changes_profile(command: &GoXLRCommand) -> bool {
+        !matches!(
+            command,
+            GoXLRCommand::SetShutdownCommands(_)
+                | GoXLRCommand::SetSleepCommands(_)
+                | GoXLRCommand::SetWakeCommands(_)
+                | GoXLRCommand::SetSamplerPreBufferDuration(_)
+                | GoXLRCommand::SetReactiveLighting(_)
+                | GoXLRCommand::SetReactiveMode(_)
+                | GoXLRCommand::SetReactiveConfig(_)
+                | GoXLRCommand::SoundboardPlay(_)
+                | GoXLRCommand::SoundboardStop
+                | GoXLRCommand::SetButtonActions(_)
+                | GoXLRCommand::SetAutosave(_)
+                | GoXLRCommand::ClearSampleProcessError()
+                | GoXLRCommand::PlaySampleByIndex(_, _, _)
+                | GoXLRCommand::PlayNextSample(_, _)
+                | GoXLRCommand::StopSamplePlayback(_, _)
+                | GoXLRCommand::NewProfile(_)
+                | GoXLRCommand::LoadProfile(_, _)
+                | GoXLRCommand::SaveProfile()
+                | GoXLRCommand::SaveProfileAs(_)
+                | GoXLRCommand::DeleteProfile(_)
+                | GoXLRCommand::ReloadSettings()
+                | GoXLRCommand::NewMicProfile(_)
+                | GoXLRCommand::LoadMicProfile(_, _)
+                | GoXLRCommand::SaveMicProfile()
+                | GoXLRCommand::SaveMicProfileAs(_)
+                | GoXLRCommand::DeleteMicProfile(_)
+                | GoXLRCommand::SetMuteHoldDuration(_)
+                | GoXLRCommand::SetVCMuteAlsoMuteCM(_)
+                | GoXLRCommand::SetMonitorWithFx(_)
+                | GoXLRCommand::SetSamplerResetOnClear(_)
+                | GoXLRCommand::SetSamplerFadeDuration(_)
+                | GoXLRCommand::SetLockFaders(_)
+                | GoXLRCommand::SetVodMode(_)
+        )
+    }
+
+    fn mark_dirty(&mut self) {
+        self.profile_dirty = true;
+        self.last_change = Some(Instant::now());
+    }
+
+    /// Above: save the profile (and mic profile) once changes have settled.
+    /// Returns true when it saved, so the status can be refreshed.
+    pub async fn autosave_tick(&mut self) -> Result<bool> {
+        if !self.autosave || !self.profile_dirty || self.layer_active {
+            return Ok(false);
+        }
+        match self.last_change {
+            Some(time) if time.elapsed() >= AUTOSAVE_DELAY => {}
+            _ => return Ok(false),
+        }
+
+        let profile_directory = self.settings.get_profile_directory().await;
+        self.profile.save(&profile_directory, true)?;
+        let mic_profile_directory = self.settings.get_mic_profile_directory().await;
+        self.mic_profile.save(&mic_profile_directory, true)?;
+
+        debug!("Autosaved profile and mic profile");
+        self.profile_dirty = false;
+        self.last_change = None;
+        Ok(true)
+    }
+
+    async fn perform_command_inner(&mut self, command: GoXLRCommand) -> Result<()> {
         match command {
             GoXLRCommand::SetShutdownCommands(commands) => {
                 self.settings
@@ -2143,7 +2654,20 @@ impl<'a> Device<'a> {
             }
             GoXLRCommand::SoundboardPlay(name) => {
                 let dir = self.settings.get_samples_directory().await;
-                crate::audio::play_soundboard_file(dir.join(&name))?;
+                crate::audio::play_soundboard_file(name.clone(), dir.join(&name))?;
+            }
+            GoXLRCommand::SoundboardStop => {
+                crate::audio::stop_soundboard();
+            }
+            GoXLRCommand::SetButtonActions(actions) => {
+                self.set_button_actions(actions).await?;
+            }
+            GoXLRCommand::SetAutosave(enabled) => {
+                self.autosave = enabled;
+                self.settings
+                    .set_device_autosave(self.serial(), enabled)
+                    .await;
+                self.settings.save().await;
             }
             GoXLRCommand::SetFaderDisplayStyle(fader, display) => {
                 self.profile.set_fader_display(fader, display);
@@ -2683,6 +3207,7 @@ impl<'a> Device<'a> {
 
             // Profiles
             GoXLRCommand::NewProfile(profile_name) => {
+                self.reset_fader_layer_state();
                 self.stop_all_samples(true, true).await?;
                 let profile_directory = self.settings.get_profile_directory().await;
                 let volumes = self.profile.get_current_state();
@@ -2705,6 +3230,8 @@ impl<'a> Device<'a> {
                 self.settings.save().await;
             }
             GoXLRCommand::LoadProfile(profile_name, save_change) => {
+                // Above: a new profile replaces the faders, so the layer is gone.
+                self.reset_fader_layer_state();
                 self.stop_all_samples(true, true).await?;
                 let volumes = self.profile.get_current_state();
 
@@ -2772,10 +3299,13 @@ impl<'a> Device<'a> {
                 self.update_button_states()?;
             }
             GoXLRCommand::SaveProfile() => {
+                // Above: never save the temporary second layer into the profile.
+                self.set_fader_layer(false).await?;
                 let profile_directory = self.settings.get_profile_directory().await;
                 self.profile.save(&profile_directory, true)?;
             }
             GoXLRCommand::SaveProfileAs(profile_name) => {
+                self.set_fader_layer(false).await?;
                 let path = self.settings.get_profile_directory().await;
 
                 // Do a new file verification check..
@@ -3196,6 +3726,19 @@ impl<'a> Device<'a> {
 
         // Replace the Cough Button button data with correct data.
         result[Buttons::MicrophoneMute as usize] = self.profile.get_mute_chat_button_colour_state();
+
+        // Above: soundboard mode lights the four pads, and flashes the Bleep button.
+        if self.soundboard_mode {
+            for button in [
+                Buttons::Fader1Mute,
+                Buttons::Fader2Mute,
+                Buttons::Fader3Mute,
+                Buttons::Fader4Mute,
+            ] {
+                result[button as usize] = ButtonStates::Colour1;
+            }
+            result[Buttons::Bleep as usize] = ButtonStates::Flashing;
+        }
         result
     }
 
@@ -3704,7 +4247,8 @@ impl<'a> Device<'a> {
     /// Spawn the capture controller using the current reactive settings (source +
     /// speed). Used on enable and when settings that affect capture change.
     fn start_reactive_controller(&mut self) {
-        let config = crate::audio_reactive::ReactiveConfig::with_speed(self.reactive_settings.speed);
+        let config =
+            crate::audio_reactive::ReactiveConfig::with_speed(self.reactive_settings.speed);
         self.reactive = Some(crate::audio_reactive::ReactiveController::start(
             config,
             self.reactive_settings.source.clone(),
@@ -3781,6 +4325,15 @@ impl<'a> Device<'a> {
 
         let peak = bands.iter().copied().fold(0.0_f32, f32::max).max(intensity);
 
+        // Each strip follows its own fader: its brightness is scaled by that fader's
+        // current position, so moving a fader down dims its lights (0 = dark).
+        let fader_positions: Vec<f32> = FaderName::iter()
+            .map(|fader| {
+                let channel = self.profile.get_fader_assignment(fader);
+                self.profile.get_channel_volume(channel) as f32 / 255.0
+            })
+            .collect();
+
         // Per-fader level + colour depends on the selected mode.
         for (idx, target) in fader_targets.into_iter().enumerate() {
             let (level, floor, colour) = match self.reactive_mode {
@@ -3788,7 +4341,9 @@ impl<'a> Device<'a> {
                 goxlr_types::ReactiveMode::Pulse => (flash, 0.0, base),
                 goxlr_types::ReactiveMode::Level => (peak, 0.05, base),
             };
-            let bytes = make(level, floor, colour)?;
+            let position = fader_positions.get(idx).copied().unwrap_or(1.0);
+            let (r, g, b) = colour;
+            let bytes = make(level, floor, (r * position, g * position, b * position))?;
             write(&mut colour_array, target, &bytes);
         }
 

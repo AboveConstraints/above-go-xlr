@@ -2,9 +2,11 @@
   <div
     id="goxlr-visualiser"
     @wheel="handleScroll"
+    :class="{ 'pick-mode': pickMode }"
     @click="e => handleClick(e, false)"
     @contextmenu.prevent="e => handleClick(e, true)"
     @mouseover="handleHover"
+    @mousemove="pickHover"
     @moussleave="handleHover"
     v-html="getGoXLRSvg()"
     :isDeviceUpdating="isDeviceUpdating"
@@ -26,9 +28,14 @@ export default {
 
   props: {
     highlightedAreas: {type: Array, required: true},
+
+    // Above: Lighting Studio. Clicks pick the exact part (fader lights, mute
+    // button, Bleep, mic mute, logo) instead of a whole area.
+    pickMode: {type: Boolean, default: false},
+    selectedParts: {type: Array, default: () => []},
   },
 
-  emits: ["areaClick"],
+  emits: ["areaClick", "partClick"],
 
   data: () => {
     return {
@@ -44,6 +51,11 @@ export default {
 
     // emit areaClick event
     handleClick(e, rightClick) {
+      if (this.pickMode) {
+        const part = this.partAt(e.clientX, e.clientY);
+        if (part) this.$emit("partClick", {part, additive: e.ctrlKey || e.metaKey || e.shiftKey});
+        return;
+      }
       const isCaptureElem = e.target.matches("#goxlr-visualiser .capture *")
       if (!isCaptureElem) return;
 
@@ -54,8 +66,57 @@ export default {
       this.$emit("areaClick", { area: clickedArea, alt: rightClick });
     },
 
+    // Above: which lit part of the device is under the pointer (ignores the
+    // invisible click-capture layer on top).
+    partAt(x, y) {
+      const stack = document.elementsFromPoint(x, y).filter(el => this.$el.contains(el) && !el.closest(".capture"));
+      for (const el of stack) {
+        const channel = el.closest(".mixer [id^='Channel']");
+        if (channel) {
+          const fader = "ABCD"[parseInt(channel.id.slice(-1)) - 1];
+          if (!fader) continue;
+          return el.closest("#Mute") ? "mute:" + fader : "fader:" + fader;
+        }
+        if (el.closest(".cough")) {
+          if (el.closest("#Bleep")) return "Bleep";
+          if (el.closest("#Mute")) return "Cough";
+        }
+        if (el.closest("#Logo")) return "Accent";
+      }
+      return null;
+    },
+
+    partElements(part) {
+      const n = f => "ABCD".indexOf(f) + 1;
+      let selector = null;
+      if (part.startsWith("fader:")) selector = `.mixer #Channel${n(part.slice(6))} .level`;
+      else if (part.startsWith("mute:")) selector = `.mixer #Channel${n(part.slice(5))} #Mute`;
+      else if (part === "Bleep") selector = ".cough #Bleep";
+      else if (part === "Cough") selector = ".cough #Mute";
+      else if (part === "Accent") selector = "#Logo";
+      return selector ? [...this.$el.querySelectorAll(selector)] : [];
+    },
+
+    markParts() {
+      if (!this.$el || !this.$el.querySelectorAll) return;
+      this.$el.querySelectorAll(".ag-picked").forEach(el => el.classList.remove("ag-picked"));
+      for (const part of this.selectedParts) {
+        this.partElements(part).forEach(el => el.classList.add("ag-picked"));
+      }
+    },
+
+    pickHover(e) {
+      if (!this.pickMode) return;
+      this.$el.querySelectorAll(".ag-hover").forEach(el => el.classList.remove("ag-hover"));
+      const part = this.partAt(e.clientX, e.clientY);
+      if (part) this.partElements(part).forEach(el => el.classList.add("ag-hover"));
+      this.$el.style.cursor = part ? "pointer" : "";
+    },
+
     // highlight hovered area
     handleHover(e) {
+      // In pick mode the part outline replaces the whole-area hover box
+      if (this.pickMode) return this.hoveredArea = null;
       const isCaptureElem = e.target.matches("#goxlr-visualiser .capture *")
       if (!isCaptureElem) return this.hoveredArea = null;
 
@@ -95,7 +156,7 @@ export default {
     },
     // sets or unsets the .blink class
     setBlinkClass(selector, isBlinking) {
-      const elem = document.querySelector(selector);
+      const elem = this.$el.querySelector(selector);
       if (elem === null) return;
 
       if (isBlinking) elem.classList.add("blink");
@@ -531,6 +592,7 @@ export default {
     },
 
     handleScroll(e) {
+      if (this.pickMode) return;
       const increase = e.deltaY < 0;
       let isWithinScrollDiv = false;
       let element = e.target;
@@ -631,6 +693,11 @@ export default {
   },
 
   watch: {
+    selectedParts: {
+      deep: true,
+      handler() { this.markParts(); },
+    },
+
     // toggle .blink class if required
     isTopLeftSampleRecording(active) { this.setBlinkClass(".sampler #TopLeft", active); },
     isTopRightSampleRecording(active) { this.setBlinkClass(".sampler #TopRight", active); },
@@ -643,40 +710,56 @@ export default {
     isFader3Blinking(active) { this.setBlinkClass("#Channel3 #Mute", active); },
     isFader4Blinking(active) { this.setBlinkClass("#Channel4 #Mute", active); },
 
-    getFader1Scribble(url) { document.querySelector(".mixer > #Channel1 > .display > #Image").setAttribute("href", this.getScribbleUrl("A")); },
-    getFader2Scribble(url) { document.querySelector(".mixer > #Channel2 > .display > #Image").setAttribute("href", this.getScribbleUrl("B")); },
-    getFader3Scribble(url) { document.querySelector(".mixer > #Channel3 > .display > #Image").setAttribute("href", this.getScribbleUrl("C")); },
-    getFader4Scribble(url) { document.querySelector(".mixer > #Channel4 > .display > #Image").setAttribute("href", this.getScribbleUrl("D")); },
+    getFader1Scribble(url) { this.$el.querySelector(".mixer > #Channel1 > .display > #Image").setAttribute("href", this.getScribbleUrl("A")); },
+    getFader2Scribble(url) { this.$el.querySelector(".mixer > #Channel2 > .display > #Image").setAttribute("href", this.getScribbleUrl("B")); },
+    getFader3Scribble(url) { this.$el.querySelector(".mixer > #Channel3 > .display > #Image").setAttribute("href", this.getScribbleUrl("C")); },
+    getFader4Scribble(url) { this.$el.querySelector(".mixer > #Channel4 > .display > #Image").setAttribute("href", this.getScribbleUrl("D")); },
 
     mixerFaderNames(newNames) {
-      if (document.querySelector("#goxlr-visualiser #Channel1 text tspan") != null && isDeviceMini()) {
-        document.querySelector("#goxlr-visualiser #Channel1 text tspan").innerHTML = store.getActiveDevice().fader_status["A"].channel;
-        document.querySelector("#goxlr-visualiser #Channel2 text tspan").innerHTML = store.getActiveDevice().fader_status["B"].channel;
-        document.querySelector("#goxlr-visualiser #Channel3 text tspan").innerHTML = store.getActiveDevice().fader_status["C"].channel;
-        document.querySelector("#goxlr-visualiser #Channel4 text tspan").innerHTML = store.getActiveDevice().fader_status["D"].channel;
+      if (this.$el.querySelector("#goxlr-visualiser #Channel1 text tspan") != null && isDeviceMini()) {
+        this.$el.querySelector("#goxlr-visualiser #Channel1 text tspan").innerHTML = store.getActiveDevice().fader_status["A"].channel;
+        this.$el.querySelector("#goxlr-visualiser #Channel2 text tspan").innerHTML = store.getActiveDevice().fader_status["B"].channel;
+        this.$el.querySelector("#goxlr-visualiser #Channel3 text tspan").innerHTML = store.getActiveDevice().fader_status["C"].channel;
+        this.$el.querySelector("#goxlr-visualiser #Channel4 text tspan").innerHTML = store.getActiveDevice().fader_status["D"].channel;
       }
     }
   },
   mounted() {
+    this.$nextTick(() => this.markParts());
     if (isDeviceMini()) {
       // set the initial fader names
-      document.querySelector("#goxlr-visualiser #Channel1 text tspan").innerHTML = this.mixerFaderNames["A"];
-      document.querySelector("#goxlr-visualiser #Channel2 text tspan").innerHTML = this.mixerFaderNames["B"];
-      document.querySelector("#goxlr-visualiser #Channel3 text tspan").innerHTML = this.mixerFaderNames["C"];
-      document.querySelector("#goxlr-visualiser #Channel4 text tspan").innerHTML = this.mixerFaderNames["D"];
+      this.$el.querySelector("#goxlr-visualiser #Channel1 text tspan").innerHTML = this.mixerFaderNames["A"];
+      this.$el.querySelector("#goxlr-visualiser #Channel2 text tspan").innerHTML = this.mixerFaderNames["B"];
+      this.$el.querySelector("#goxlr-visualiser #Channel3 text tspan").innerHTML = this.mixerFaderNames["C"];
+      this.$el.querySelector("#goxlr-visualiser #Channel4 text tspan").innerHTML = this.mixerFaderNames["D"];
     } else {
       // Set the initial display URLs. (only for Full GoXLR)
       if (isDeviceMini()) return;
-      document.querySelector(".mixer > #Channel1 > .display > #Image").setAttribute("href", this.getScribbleUrl("A"));
-      document.querySelector(".mixer > #Channel2 > .display > #Image").setAttribute("href", this.getScribbleUrl("B"));
-      document.querySelector(".mixer > #Channel3 > .display > #Image").setAttribute("href", this.getScribbleUrl("C"));
-      document.querySelector(".mixer > #Channel4 > .display > #Image").setAttribute("href", this.getScribbleUrl("D"));
+      this.$el.querySelector(".mixer > #Channel1 > .display > #Image").setAttribute("href", this.getScribbleUrl("A"));
+      this.$el.querySelector(".mixer > #Channel2 > .display > #Image").setAttribute("href", this.getScribbleUrl("B"));
+      this.$el.querySelector(".mixer > #Channel3 > .display > #Image").setAttribute("href", this.getScribbleUrl("C"));
+      this.$el.querySelector(".mixer > #Channel4 > .display > #Image").setAttribute("href", this.getScribbleUrl("D"));
     }
   }
 }
 </script>
 
 <style>
+/* Above: Lighting Studio part selection */
+#goxlr-visualiser.pick-mode .ag-hover {
+  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.7));
+}
+
+#goxlr-visualiser.pick-mode .ag-picked {
+  filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 4px #fff);
+  animation: ag-picked-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes ag-picked-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.75; }
+}
+
 #goxlr-visualiser {
   width: 100%;
 }

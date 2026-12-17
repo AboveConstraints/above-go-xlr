@@ -21,8 +21,8 @@
 
       <GroupContainer v-if="!submixEnabled()" :title="$t('message.mixer.inputs')">
         <template v-if="isSubMixSupported()" #right>
-          <label for="submix_enabled">{{ $t('message.mixer.submix') }}</label>
-          <input id="submix_enabled" type="checkbox" :checked="submixEnabled()" @change="setSubmixEnabled"/>
+          <Toggle id="submix_enabled" :model-value="submixEnabled()" @update:model-value="setSubmixEnabled"
+                  :label="$t('message.mixer.submix')"/>
         </template>
         <Slider v-for="item in inputMixer" :key="item" :id="channelNames.indexOf(item)" :title="getChannelName(item)"
                 :slider-min-value="0" :slider-max-value="255" :text-min-value="0" :text-max-value="100"
@@ -32,8 +32,8 @@
       </GroupContainer>
       <GroupContainer v-else :title="$t('message.mixer.inputs')">
         <template v-if="isSubMixSupported()" #right>
-          <label for="submix_enabled">{{ $t('message.mixer.submix') }}</label>
-          <input id="submix_enabled" type="checkbox" :checked="submixEnabled()" @change="setSubmixEnabled"/>
+          <Toggle id="submix_enabled" :model-value="submixEnabled()" @update:model-value="setSubmixEnabled"
+                  :label="$t('message.mixer.submix')"/>
         </template>
         <SubmixSlider v-for="item in inputMixer" :key="item" :id="channelNames.indexOf(item)"
                       :title="getChannelName(item)" :slider-min-value="0" :slider-max-value="255"
@@ -78,10 +78,11 @@ import ExpandoGroupContainer from "@/components/containers/ExpandoGroupContainer
 import SubmixSlider from "@/components/slider/SubmixSlider.vue";
 import CenteredContainer from "@/components/containers/CenteredContainer.vue";
 import MixAssignment from "@/components/sections/mixer/MixAssignment.vue";
+import Toggle from "@/components/design/Toggle.vue";
 
 export default {
   name: "MixerTop",
-  components: {MixAssignment, CenteredContainer, SubmixSlider, GroupContainer, ExpandoGroupContainer, Slider},
+  components: {Toggle, MixAssignment, CenteredContainer, SubmixSlider, GroupContainer, ExpandoGroupContainer, Slider},
 
   data() {
     return {
@@ -202,9 +203,9 @@ export default {
       return store.getActiveDevice().levels.submix !== null;
     },
 
-    setSubmixEnabled(e) {
+    setSubmixEnabled(enabled) {
       let command = {
-        "SetSubMixEnabled": e.target.checked
+        "SetSubMixEnabled": enabled
       };
 
       websocket.send_command(store.getActiveSerial(), command);
@@ -264,6 +265,41 @@ export default {
 </script>
 
 <style scoped>
+/* Sub-tabs: same look as the shared Segmented control */
+.sections {
+  display: flex;
+  width: fit-content;
+  margin: 0 auto 15px auto;
+  gap: 2px;
+  padding: 3px;
+  background: var(--ag-bg);
+  border: 1px solid var(--ag-divider);
+  border-radius: var(--ag-radius);
+}
+.button {
+  min-width: 90px;
+  padding: 5px 14px;
+  border: none;
+  border-radius: var(--ag-radius-sm);
+  background: transparent;
+  color: var(--ag-text-dim);
+  font-family: var(--ag-font);
+  font-size: var(--ag-fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--ag-speed) ease, color var(--ag-speed) ease;
+}
+.button:not(.active):hover {
+  color: var(--ag-text);
+}
+.button.active {
+  background-color: var(--ag-accent);
+  color: #fff;
+}
+.button:focus-visible {
+  outline: 2px solid var(--ag-accent-hover);
+  outline-offset: 1px;
+}
 label {
   color: var(--ag-text);
 }
@@ -275,37 +311,9 @@ label {
   width: 100%;
 }
 
-.sections {
-  display: flex;
-  flex-direction: row;
-  justify-content: center;
-  gap: 2px;
-  margin-bottom: 15px;
-}
 
-.sections > button:first-child {
-  border-radius: 5px 0 0 5px;
-}
 
-.sections > button:last-child {
-  border-radius: 0 5px 5px 0;
-}
 
-.button {
-  min-width: 100px;
-  padding: 6px 16px;
-  color: var(--ag-text);
-  background-color: var(--ag-surface);
-  border: none;
-  cursor: pointer;
-}
 
-.button:not(.active):hover {
-  background-color: var(--ag-divider);
-}
 
-.button.active {
-  color: var(--ag-surface-2);
-  background-color: var(--ag-accent);
-}
 </style>

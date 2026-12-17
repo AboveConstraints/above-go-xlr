@@ -12,7 +12,7 @@ use log::{debug, error, info, warn};
 use std::ops::Deref;
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::thread;
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
@@ -659,7 +659,21 @@ pub struct CalculationResult {
 
 // Above: soundboard — play an arbitrary audio file through the GoXLR "Sample"
 // output device. Standalone (no AudioHandler), so it works on the Mini too.
-pub fn play_soundboard_file(file: PathBuf) -> Result<()> {
+//
+// Active sounds are kept in a small global registry so they can be stopped and
+// reported in the status. `SOUNDBOARD_GENERATION` bumps on every start/finish so
+// the main loop can tell when to push a status update.
+struct SoundboardEntry {
+    id: u64,
+    name: String,
+    state: PlayerState,
+}
+
+static SOUNDBOARD: std::sync::Mutex<Vec<SoundboardEntry>> = std::sync::Mutex::new(Vec::new());
+static SOUNDBOARD_NEXT_ID: AtomicU64 = AtomicU64::new(0);
+static SOUNDBOARD_GENERATION: AtomicU64 = AtomicU64::new(0);
+
+pub fn play_soundboard_file(name: String, file: PathBuf) -> Result<()> {
     if !file.is_file() {
         bail!("Soundboard file not found: {:?}", file);
     }
@@ -675,11 +689,51 @@ pub fn play_soundboard_file(file: PathBuf) -> Result<()> {
 
     info!("Soundboard: playing {:?} -> {}", file, device);
     let mut player = Player::new(&file, Some(device), None, None, None, None)?;
+
+    let id = SOUNDBOARD_NEXT_ID.fetch_add(1, Ordering::Relaxed);
+    if let Ok(mut active) = SOUNDBOARD.lock() {
+        active.push(SoundboardEntry {
+            id,
+            name,
+            state: player.get_state(),
+        });
+    }
+    SOUNDBOARD_GENERATION.fetch_add(1, Ordering::Relaxed);
+
     thread::spawn(move || {
         if let Err(e) = player.play() {
             warn!("Soundboard playback error: {}", e);
         }
+        if let Ok(mut active) = SOUNDBOARD.lock() {
+            active.retain(|entry| entry.id != id);
+        }
+        SOUNDBOARD_GENERATION.fetch_add(1, Ordering::Relaxed);
     });
 
     Ok(())
+}
+
+/// Stop every sound the soundboard is playing.
+pub fn stop_soundboard() {
+    if let Ok(active) = SOUNDBOARD.lock() {
+        for entry in active.iter() {
+            entry.state.stopping.store(true, Ordering::Relaxed);
+            entry.state.force_stop.store(true, Ordering::Relaxed);
+        }
+    }
+}
+
+/// Names of the files currently playing (each listed once).
+pub fn soundboard_playing() -> Vec<String> {
+    let mut names: Vec<String> = SOUNDBOARD
+        .lock()
+        .map(|active| active.iter().map(|entry| entry.name.clone()).collect())
+        .unwrap_or_default();
+    names.sort();
+    names.dedup();
+    names
+}
+
+pub fn soundboard_generation() -> u64 {
+    SOUNDBOARD_GENERATION.load(Ordering::Relaxed)
 }

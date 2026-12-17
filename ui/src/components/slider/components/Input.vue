@@ -201,7 +201,7 @@ export default {
 .sliderInput input[type=number], .sliderInput input[type=text] {
   font-family: var(--ag-font);
   font-weight: 700;
-  font-size: 13px;
+  font-size: var(--ag-fs-md);
   font-variant-numeric: tabular-nums;
 
   background-color: v-bind(backgroundColour);

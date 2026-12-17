@@ -499,7 +499,7 @@ export default {
 <style scoped>
 label {
   color: var(--ag-text);
-  font-size: 10px;
+  font-size: var(--ag-fs-sm);
   font-family: sans-serif;
 }
 

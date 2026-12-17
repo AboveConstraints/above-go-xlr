@@ -74,7 +74,7 @@
       @modal-close="stopAudio()"
   >
     <template v-slot:title>
-      <span>Add Sample</span>
+      <span>{{ $t('message.sampler.samples.addSampleLabel') }}</span>
       <button
           class="openButton"
           @click="openSamples"

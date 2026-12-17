@@ -150,6 +150,7 @@ pub async fn spawn_usb_handler(
 
     let _ = ready_tx.send(());
 
+    let mut soundboard_generation = crate::audio::soundboard_generation();
     loop {
         let mut change_found = false;
         tokio::select! {
@@ -315,6 +316,18 @@ pub async fn spawn_usb_handler(
                     if let Err(e) = device.reactive_tick() {
                         warn!("Reactive lighting tick failed: {}", e);
                     }
+                    // Above: save settled profile changes.
+                    match device.autosave_tick().await {
+                        Ok(true) => change_found = true,
+                        Ok(false) => {}
+                        Err(e) => warn!("Autosave failed: {}", e),
+                    }
+                }
+                // Above: push a status update when a soundboard sound starts or ends.
+                let generation = crate::audio::soundboard_generation();
+                if generation != soundboard_generation {
+                    soundboard_generation = generation;
+                    change_found = true;
                 }
                 reactive_sleep.as_mut().reset(tokio::time::Instant::now() + reactive_duration);
             },

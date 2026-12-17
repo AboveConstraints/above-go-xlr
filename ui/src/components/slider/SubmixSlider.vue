@@ -1,41 +1,35 @@
 <template>
-  <div id="sliderBox" role="group" :aria-label="title">
+  <div class="sliderBox" role="group" :aria-label="title">
     <Label v-bind:title="title" :text-colour="getLabelColour()" role="heading" aria-level="3"/>
 
-    <div style="display: flex; flex-direction: row">
+    <div class="ranges">
       <Range id="A" :current-field-value=fieldAValue :min-value="getSliderMinValue()" :max-value="getSliderMaxValue()"
              :store-path="storePath" @value-updated="sliderValueUpdated" @mouse-down="setMouseDown"
-             @mouse-up="setMouseUp" style="margin-left: -12px" :height=115 :transform=-70 :title="getTitle('A')"
+             @mouse-up="setMouseUp" :height=115 :transform=-70 :title="getTitle('A')"
              :colour="getColour('A')" :reported-value="getTextValue('A')"/>
 
       <Range id="B" :current-field-value=fieldBValue :min-value="getSliderMinValue()" :max-value="getSliderMaxValue()"
              :store-path="storePath" @value-updated="sliderValueUpdated" @mouse-down="setMouseDown"
-             @mouse-up="setMouseUp" style="margin-left: -32px;" :height=115 :transform=-70 :title="getTitle('B')"
+             @mouse-up="setMouseUp" :height=115 :transform=-70 :title="getTitle('B')"
              :colour="getColour('B')" :reported-value="getTextValue('B')"/>
     </div>
 
-    <div class="link" style="" @click="toggleSubmixLinked" role="checkbox" :aria-label="`Link ${title} Channels`"
-         :aria-checked="submixLinked" tabindex="0" :style="{ color: getLabelColour() }">
-      <div v-if="dimmed">
-        <img v-if="submixLinked" src="/images/submix/linked-dimmed.png" style="height: 20px">
-        <img v-else src="/images/submix/unlinked-dimmed.png" style="height: 20px" />
-      </div>
-      <div v-else>
-        <img v-if="submixLinked" src="/images/submix/linked-white.png" style="height: 20px" />
-        <img v-else src="/images/submix/unlinked-white.png" style="height: 20px" />
-      </div>
-    </div>
-    <div style="display: flex; flex-direction: row; margin-top: 5px">
+    <button type="button" class="link" :class="{ linked: submixLinked, dimmed }" @click="toggleSubmixLinked"
+            role="checkbox" :aria-label="`Link ${title} Channels`" :aria-checked="submixLinked"
+            :title="`Link ${title} Channels`">
+      <font-awesome-icon :icon="submixLinked ? 'fa-solid fa-link' : 'fa-solid fa-link-slash'"/>
+    </button>
+    <div class="inputs">
       <Input id="A" :current-text-value="textAValue" :min-value="minimumTextValue" :max-value="maximumTextValue"
              :textSuffix="textSuffix"
              :override-value="displayValue()" :editable="isEditable()" @value-updated="inputValueUpdated"
-             style="width: 60px;" :colour="getColour('A')" :title="getTitle('A')"
+             style="width: 52px;" :colour="getColour('A')" :title="getTitle('A')"
       />
 
       <Input id="B" :current-text-value="textBValue" :min-value="minimumTextValue" :max-value="maximumTextValue"
              :textSuffix="textSuffix"
              :override-value="displayValue()" :editable="isEditable()" @value-updated="inputValueUpdated"
-             :colour="getColour('B')" style="width: 60px" :title="getTitle('B')"/>
+             :colour="getColour('B')" style="width: 52px" :title="getTitle('B')"/>
 
     </div>
   </div>
@@ -92,14 +86,13 @@ export default {
     },
 
     getColour(id) {
-      if (id === 'A') {
-        return (this.dimmed) ? "#3b7679" : "#82CFD0";
-      }
-      return (this.dimmed) ? "#955218" : "#E07C24";
+      // Mix colours come from the theme; dimmed = channel not routed to the monitored mix
+      const colour = (id === 'A') ? "var(--ag-mix-a)" : "var(--ag-mix-b)";
+      return (this.dimmed) ? `color-mix(in srgb, ${colour} 45%, var(--ag-surface))` : colour;
     },
 
     getLabelColour() {
-      return (this.dimmed) ? "#838584" : "#fff";
+      return (this.dimmed) ? "var(--ag-text-dim)" : "var(--ag-text)";
     },
 
     getTextValue(id) {
@@ -309,16 +302,69 @@ export default {
 </script>
 
 <style scoped>
-#sliderBox {
-  width: 120px;
-  background-color: #353937;
+/* Same card look as Slider.vue */
+.sliderBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 104px;
+  padding: 12px 8px 14px;
+  background: var(--ag-surface-2);
+  border: 1px solid var(--ag-divider);
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3),
+              inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  box-sizing: border-box;
+}
+
+.ranges {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+}
+
+/* Each rotated Range sits in a ~90px wrapper around a 6px track: overlap the
+   wrappers so the two tracks end up ~30px apart, centred under the title. */
+.ranges > * {
+  margin: 0 -30px;
 }
 
 .link {
-  color: #fff;
-  margin-top: 5px;
-  height: 20px;
-  line-height: 20px;
-  text-align: center;
+  margin-top: 8px;
+  width: 28px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: var(--ag-radius-sm);
+  background: transparent;
+  color: var(--ag-text-dim);
+  font-size: var(--ag-fs-md);
+  cursor: pointer;
+  transition: color var(--ag-speed) ease, background-color var(--ag-speed) ease;
+}
+
+.link:hover {
+  background: var(--ag-surface);
+  color: var(--ag-text);
+}
+
+.link.linked {
+  color: var(--ag-text);
+}
+
+.link.dimmed {
+  opacity: 0.5;
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--ag-accent-hover);
+  outline-offset: 1px;
+}
+
+.inputs {
+  display: flex;
+  flex-direction: row;
+  gap: 4px;
+  margin-top: 6px;
 }
 </style>

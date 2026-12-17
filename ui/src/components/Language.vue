@@ -52,7 +52,7 @@ export default {
   background-color: transparent;
   color: var(--ag-text);
   font-family: var(--ag-font);
-  font-size: 13px;
+  font-size: var(--ag-fs-md);
   letter-spacing: 0.5px;
   padding: 2px 18px 2px 2px;
   cursor: pointer;

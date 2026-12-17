@@ -134,6 +134,7 @@ export default {
 
         configuration: {
             mute_behaviour: {
+                base: "Silenciar para {channel}",
                 all: "Silenciar para @:message.channels.All",
                 stream: "Silenciar para @:message.channels.StreamMix",
                 chatMic: "Silenciar para @:message.channels.ChatMic",
@@ -467,7 +468,7 @@ export default {
             mixer: {
                 faders: {
                     title: "@:message.configuration.faders.title",
-                    channelTitle: "@:message.configuration.faders.channel",
+                    channelTitle: "@:message.configuration.faders.channelTitle",
                 },
 
                 fader: {
@@ -641,7 +642,7 @@ export default {
                 lockFadersAccessibility: "Evita que los faders se desplacen hacia abajo cuando está activo Silenciar Todo",
             },
 
-            settingsButton: "Configuración de la Utilidad",
+            settingsButton: "Configuración",
             settings: {
                 language: "Idioma",
                 useSystem: "Usar Idioma del Sistema (si está disponible)",

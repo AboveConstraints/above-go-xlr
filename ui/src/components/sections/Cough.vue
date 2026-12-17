@@ -38,19 +38,19 @@ export default {
       behaviours.push({ id: "ToStream", label: this.$t('message.configuration.mute_behaviour.base', { channel: this.getNameForChannel("BroadcastMix") })});
 
       if (firmwareSupportsMix2()) {
-        let channelName = "Stream Mixes 1 + 2";
+        let channelName = this.$t('message.channels.StreamMix1') + " + " + this.$t('message.channels.StreamMix2');
 
         if (!isWindowsDriver() || !driverPreVOD()) {
-          if (driverVOD()) channelName = "Stream Mix + VOD";
+          if (driverVOD()) channelName = this.$t('message.channels.StreamMix') + " + " + this.$t('message.channels.VOD');
 
           behaviours.push({ id: "ToStream2", label: this.$t('message.configuration.mute_behaviour.base', { channel: this.getNameForChannel("StreamMix2") })});
           behaviours.push({ id: "ToStreams", label: this.$t('message.configuration.mute_behaviour.base', { channel: channelName })});
         }
       }
 
-      behaviours.push({ id: "ToVoiceChat", label: this.$t('message.configuration.mute_behaviour.base', { channel: "Chat Mic" })});
-      behaviours.push({ id: "ToPhones", label: this.$t('message.configuration.mute_behaviour.base', { channel: "Headphones" })});
-      behaviours.push({ id: "ToLineOut", label: this.$t('message.configuration.mute_behaviour.base', { channel: "Line Out" })});
+      behaviours.push({ id: "ToVoiceChat", label: this.$t('message.configuration.mute_behaviour.base', { channel: this.$t('message.channels.ChatMic') })});
+      behaviours.push({ id: "ToPhones", label: this.$t('message.configuration.mute_behaviour.base', { channel: this.$t('message.channels.Headphones') })});
+      behaviours.push({ id: "ToLineOut", label: this.$t('message.configuration.mute_behaviour.base', { channel: this.$t('message.channels.LineOut') })});
       
       return behaviours;
     },
@@ -80,16 +80,16 @@ export default {
 
     getNameForChannel(name) {
       if (name === "StreamMix2") {
-        let vod = "VOD";
-        let mix2 = "Stream Mix 2";
+        let vod = this.$t('message.channels.VOD');
+        let mix2 = this.$t('message.channels.StreamMix2');
 
         if (isWindowsDriver() && driverVOD()) return vod;
         return mix2;
       }
 
       if (name === "BroadcastMix") {
-        let streamMix = "Stream Mix";
-        let streamMix1 = "Stream Mix 1";
+        let streamMix = this.$t('message.channels.StreamMix');
+        let streamMix1 = this.$t('message.channels.StreamMix1');
 
         if (firmwareSupportsMix2()) {
           if (isWindowsDriver() && !driverMix2()) return streamMix;

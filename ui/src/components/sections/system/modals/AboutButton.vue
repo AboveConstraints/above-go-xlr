@@ -57,7 +57,7 @@
 
         <!-- Fork attribution -->
         <div class="fork-notice">
-          <font-awesome-icon icon="fa-brands fa-github" class="fork-icon"/>
+          <font-awesome-icon icon="fa-solid fa-code-branch" class="fork-icon"/>
           <span>
             This is a fork of
             <a href="https://github.com/GoXLR-on-Linux/goxlr-utility" target="_blank" rel="noopener" class="fork-link">
@@ -148,7 +148,7 @@ export default {
 }
 
 .brand-name {
-  font-size: 18px;
+  font-size: var(--ag-fs-lg);
   font-weight: 700;
   color: var(--ag-text);
   letter-spacing: 0.3px;
@@ -160,7 +160,7 @@ export default {
 }
 
 .brand-sub {
-  font-size: 11px;
+  font-size: var(--ag-fs-sm);
   color: var(--ag-text-dim);
   margin-top: 2px;
   letter-spacing: 0.08em;
@@ -186,7 +186,7 @@ export default {
 }
 
 .info-label {
-  font-size: 9px;
+  font-size: var(--ag-fs-sm);
   font-weight: 700;
   letter-spacing: 0.15em;
   text-transform: uppercase;
@@ -195,14 +195,14 @@ export default {
 }
 
 .info-value {
-  font-size: 13px;
+  font-size: var(--ag-fs-md);
   color: var(--ag-text);
   font-weight: 500;
 }
 
 .mono {
   font-family: "Courier New", Courier, monospace;
-  font-size: 12px;
+  font-size: var(--ag-fs-sm);
   color: var(--ag-accent);
 }
 
@@ -220,7 +220,7 @@ export default {
 }
 
 .hw-key {
-  font-size: 12px;
+  font-size: var(--ag-fs-sm);
   color: var(--ag-text-dim);
   font-weight: 500;
   min-width: 70px;
@@ -235,14 +235,14 @@ export default {
   background: var(--ag-surface);
   border: 1px solid var(--ag-divider);
   border-radius: var(--ag-radius);
-  font-size: 11px;
+  font-size: var(--ag-fs-sm);
   color: var(--ag-text-dim);
   line-height: 1.5;
 }
 
 .fork-icon {
   margin-top: 1px;
-  font-size: 13px;
+  font-size: var(--ag-fs-md);
   flex-shrink: 0;
   color: var(--ag-text-dim);
 }

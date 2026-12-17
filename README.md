@@ -1,11 +1,11 @@
-[![Support Server](https://img.shields.io/discord/1124010710138106017.svg?label=Discord&logo=Discord&colorB=7289da&style=flat)](https://discord.gg/BRBjkkbvmZ)
-[![GitHub tag (latest SemVer pre-release)](https://img.shields.io/github/v/tag/goxlr-on-linux/goxlr-utility?label=Latest)](http://github.com/goxlr-on-linux/goxlr-utility/releases/latest)
+[![Discord](https://img.shields.io/badge/Discord-Join-7289da?logo=Discord&style=flat)](https://discord.gg/fFmB6MpkQh)
+[![GitHub tag (latest SemVer pre-release)](https://img.shields.io/github/v/tag/AboveConstraints/above-go-xlr?label=Latest)](https://github.com/AboveConstraints/above-go-xlr/releases/latest)
 ![GitHub Workflow Status (with event)](https://img.shields.io/github/actions/workflow/status/goxlr-on-linux/goxlr-utility/build.yml)
 
 ## GoXLR Configuration Utility
 
 An unofficial tool to configure and control a TC-Helicon GoXLR or GoXLR Mini on Linux, MacOS and
-Windows. [Click Here](https://discord.gg/BRBjkkbvmZ) to join our discord!
+Windows. [Click Here](https://discord.gg/fFmB6MpkQh) to join our discord!
 
 ## Features
 
@@ -22,33 +22,19 @@ Windows. [Click Here](https://discord.gg/BRBjkkbvmZ) to join our discord!
 
 ## Downloads
 
-Downloads are available on the [Releases Page](https://github.com/GoXLR-on-Linux/goxlr-utility/releases/latest) under
+Downloads are available on the [Releases Page](https://github.com/AboveConstraints/above-go-xlr/releases/latest) under
 the
 'Assets' header, we currently provide the following files:
 
-* `.exe` files, usable on Windows<sup>1</sup>
-* `.pkg` files, usable on MacOS, both Intel and M1 based packages are available<sup>2</sup>
-* `.deb` files, usable on Debian based systems (Ubuntu, Mint, Pop!_OS, etc)
-* `.rpm` files, usable on Redhat based systems (CentOS, Fedora, etc)
+* `goxlr-utility-<version>.exe`, the Windows installer (x64)<sup>1</sup>
+* `goxlr-utility-<version>-arm64.exe`, the Windows installer for ARM devices<sup>1</sup>
 
-### OS / Distro Specific Notes
-
-* If you are running Ubuntu 24.04 or a derivitive (such as Linux Mint), please review
-  [this issue](https://github.com/GoXLR-on-Linux/goxlr-utility/issues/221)
-* If you're running the Mix 2 firmware and are seeing UCM errors, please
-  review [this issue](https://github.com/GoXLR-on-Linux/goxlr-utility/issues/223)
-* Arch users can install the `goxlr-utility` package from [AUR](https://aur.archlinux.org/packages/goxlr-utility)
-* Fedora Atomic or Bazzite users please check the instructions
-  [here](https://github.com/GoXLR-on-Linux/goxlr-utility/wiki/Fedora-Atomic-&-Bazzite)
-* Windows users can also aquire the GoXLR Utility via `winget`
+Above GoXLR is built and released for Windows only. The app checks this repository's releases for updates.
 
 <sup>1</sup> Windows requires the official device drivers provided by TC-Helicon. If you have the official app
 installed you don't need to do anything, otherwise download the latest drivers from 
 [here](https://utility.frostycoolslug.com/update-site/drivers/TC-Helicon_GoXLR_Driver_5.57.zip).
 
-
-<sup>2</sup> MacOS support is still somewhat experimental, and the package may conflict with the existing
-GoXLR-MacOS project as they attempt to do the same thing in certain situations.
 
 ## Integrations
 

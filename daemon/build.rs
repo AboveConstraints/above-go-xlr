@@ -69,7 +69,10 @@ fn run_npm(dir: &Path, args: &[&str]) {
     let status = if cfg!(windows) {
         let mut cmd_args = vec!["/C", "npm"];
         cmd_args.extend_from_slice(args);
-        Command::new("cmd").args(&cmd_args).current_dir(dir).status()
+        Command::new("cmd")
+            .args(&cmd_args)
+            .current_dir(dir)
+            .status()
     } else {
         Command::new("npm").args(args).current_dir(dir).status()
     };

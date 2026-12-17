@@ -1,65 +1,40 @@
 <template>
-  <div>
-    <BigButton
-        id="device_settings_button"
-        ref="device_button"
-        :title="$t('message.system.deviceButton')"
-        @button-clicked="$refs.modal.openModal(undefined, $refs.device_button)"
-    >
-      <font-awesome-icon icon="fa-solid fa-headphones"/>
-    </BigButton>
+  <div class="settingList" role="region" :aria-label="$t('message.system.deviceButton')">
+    <ListSetting v-if="isDeviceMini() || (!isDeviceMini() && firmwareSupportsMix2())" :value="getVodMode()" :options="getVodModeKeys()"
+                 :description="$t('message.system.device.mix2Behaviour', { mix: getKeyForMix2() })"
+                 :label="$t('message.system.device.mix2Behaviour', { mix: getKeyForMix2() })" @change="setVodMode"/>
 
-    <AccessibleModal
-        width="630px"
-        ref="modal"
-        id="device_settings"
-        :show_footer="false"
-    >
-      <template v-slot:title>{{ $t('message.system.deviceButton') }}</template>
+    <BooleanSetting :label="$t('message.system.device.autosave')" :enabled="getAutosave()"
+                    @change="setAutosave" :description="$t('message.system.device.autosaveAccessibility')"/>
 
-      <div class="settingList" role="region" :aria-label="$t('message.system.deviceButton')">
-        <ListSetting v-if="isDeviceMini() || (!isDeviceMini() && firmwareSupportsMix2())" :value="getVodMode()" :options="getVodModeKeys()"
-                     :description="`Sets ${getKeyForMix2()} behaviour`"
-                     :label="`${getKeyForMix2()} Behaviour`" @change="setVodMode"/>
+    <NumberSetting v-if="!isDeviceMini()" :value="getSamplerPreRecord()" :min="0" :max="30" suffix="s"
+                   @change="updateSamplerPreRecord" :label="$t('message.system.device.sampleBuffer')"
+                   :description="$t('message.system.device.sampleBufferAccessibility')"/>
 
-        <NumberSetting :value="getHold()" :min="0" :max="5000" suffix="ms" @change="updateHold"
-                       :label="$t('message.system.device.holdDuration')"
-                       :description="$t('message.system.device.holdDurationAccessibility')"/>
+    <NumberSetting v-if="!isDeviceMini()" :value="getSamplerFadeDuration()" :min="0" :max="20000" suffix="ms"
+                   @change="updateSamplerFadeDuration" :label="$t('message.system.device.samplerFadeDuration')"
+                   :description="$t('message.system.device.samplerFadeDurationAccessibility')"/>
 
-        <NumberSetting v-if="!isDeviceMini()" :value="getSamplerPreRecord()" :min="0" :max="30" suffix="s"
-                       @change="updateSamplerPreRecord" :label="$t('message.system.device.sampleBuffer')"
-                       :description="$t('message.system.device.sampleBufferAccessibility')"/>
+    <BooleanSetting :label="$t('message.system.device.voiceDeafen')" :enabled="get_vcmaammtcm()"
+                    @change="set_vcmaammtcm" :description="$t('message.system.device.voiceDeafenAccessibility')"/>
 
-        <NumberSetting v-if="!isDeviceMini()" :value="getSamplerFadeDuration()" :min="0" :max="20000" suffix="ms"
-                       @change="updateSamplerFadeDuration" :label="$t('message.system.device.samplerFadeDuration')"
-                       :description="$t('message.system.device.samplerFadeDurationAccessibility')"/>
-
-        <BooleanSetting :label="$t('message.system.device.voiceDeafen')" :enabled="get_vcmaammtcm()"
-                        @change="set_vcmaammtcm" :description="$t('message.system.device.voiceDeafenAccessibility')"/>
-
-        <BooleanSetting v-if="!isDeviceMini()" :label="$t('message.system.device.monitorWithFx')"
-                        :enabled="get_mic_monitor_with_fx()" @change="set_mic_monitor_with_fx"
-                        :description="$t('message.system.device.monitorWithFxAccessibility')"/>
-        <BooleanSetting v-if="!isDeviceMini()" :label="$t('message.system.device.resetSampleFunctionOnClear')"
-                        :enabled="get_reset_sample_function()" @change="set_reset_sample_function"
-                        :description="$t('message.system.device.resetSampleFunctionOnClearAccessibility')"/>
-        <BooleanSetting v-if="!isDeviceMini()" :label="$t('message.system.device.lockFaders')"
-                        :enabled="get_locked_faders()" @change="set_locked_faders"
-                        :description="$t('message.system.device.lockFadersAccessibility')"/>
-
-      </div>
-
-    </AccessibleModal>
+    <BooleanSetting v-if="!isDeviceMini()" :label="$t('message.system.device.monitorWithFx')"
+                    :enabled="get_mic_monitor_with_fx()" @change="set_mic_monitor_with_fx"
+                    :description="$t('message.system.device.monitorWithFxAccessibility')"/>
+    <BooleanSetting v-if="!isDeviceMini()" :label="$t('message.system.device.resetSampleFunctionOnClear')"
+                    :enabled="get_reset_sample_function()" @change="set_reset_sample_function"
+                    :description="$t('message.system.device.resetSampleFunctionOnClearAccessibility')"/>
+    <BooleanSetting v-if="!isDeviceMini()" :label="$t('message.system.device.lockFaders')"
+                    :enabled="get_locked_faders()" @change="set_locked_faders"
+                    :description="$t('message.system.device.lockFadersAccessibility')"/>
 
   </div>
 </template>
 
 <script>
-import AccessibleModal from "@/components/design/modal/AccessibleModal.vue";
 import SimpleNumberInput from "@/components/design/SimpleNumberInput.vue";
 import {store} from "@/store";
 import {websocket} from "@/util/sockets";
-import BigButton from "@/components/buttons/BigButton.vue";
 import {
   driverMix2,
   driverPreVOD,
@@ -70,21 +45,17 @@ import {
   isWindowsDriver,
   versionNewerOrEqualTo
 } from "@/util/util";
-import SettingsButton from "@/components/sections/system/modals/SettingsButton.vue";
 import BooleanSetting from "@/components/sections/system/modals/settings/BooleanSetting.vue";
 import NumberSetting from "@/components/sections/system/modals/settings/NumberSetting.vue";
 import ListSetting from "@/components/sections/system/modals/settings/ListSetting.vue";
 
 export default {
-  name: "DeviceSettingsButton",
+  name: "DeviceSettingsList",
   components: {
     ListSetting,
     NumberSetting,
     BooleanSetting,
-    SettingsButton,
-    BigButton,
     SimpleNumberInput,
-    AccessibleModal
   },
 
   methods: {
@@ -159,15 +130,23 @@ export default {
       websocket.send_command(store.getActiveSerial(), {"SetLockFaders": value});
     },
 
+    getAutosave() {
+      return store.getActiveDevice()?.autosave !== false;
+    },
+
+    setAutosave(enabled) {
+      websocket.send_command(store.getActiveSerial(), {"SetAutosave": enabled});
+    },
+
     getVodModeKeys() {
       return [
         {
           key: "Routable",
-          value: "Routable",
+          value: this.$t('message.system.device.vodRoutable'),
         },
         {
           key: "StreamNoMusic",
-          value: "Stream Mix (No Music)",
+          value: this.$t('message.system.device.vodStreamNoMusic'),
         },
       ];
     },
@@ -214,12 +193,8 @@ export default {
 </script>
 
 <style scoped>
-.settingList > :nth-child(odd) {
-  background-color: var(--ag-surface);
+.settingList {
+  display: flex;
+  flex-direction: column;
 }
-
-.settingList > :nth-child(even) {
-  background-color: var(--ag-surface-2);
-}
-
 </style>

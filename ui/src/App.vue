@@ -34,6 +34,10 @@ export default {
   --ag-text: #f2f4f8;
   --ag-text-dim: #8b93a3;
 
+  /* Submix: the two mixes (A = main, B = submix) */
+  --ag-mix-a: var(--ag-accent);
+  --ag-mix-b: hsl(200, 75%, 58%);
+
   /* Density scale (compact) */
   --ag-gap: 6px;
   --ag-gap-lg: 12px;
@@ -45,6 +49,11 @@ export default {
 
   /* Brand fonts */
   --ag-font: "Inter", system-ui, sans-serif;
+
+  /* Type scale: use only these for text (icons can size freely) */
+  --ag-fs-sm: 12px;  /* labels, captions, section titles */
+  --ag-fs-md: 13px;  /* body text, controls, values */
+  --ag-fs-lg: 16px;  /* headings, emphasis */
 }
 
 body {
@@ -62,14 +71,16 @@ body {
   background-size: 100% 100%, 200px 200px;
   padding: 0;
   margin: 0;
-}
 
-#app {
+  /* On body (not #app) so modals teleported to <body> inherit it too */
   font-family: var(--ag-font);
-
+  font-size: var(--ag-fs-md);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   color: var(--ag-text);
+}
+
+#app {
   margin-top: 0;
   user-select: none;
 }

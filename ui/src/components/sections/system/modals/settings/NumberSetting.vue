@@ -1,8 +1,8 @@
 <script>
 export default {
   emits: ['change'],
-
   name: "NumberSetting",
+
   props: {
     label: {type: String, required: true},
     description: {type: String, required: true},
@@ -11,125 +11,149 @@ export default {
     suffix: {type: String, required: false, default: ""},
 
     min: {type: Number, required: true},
-    max: {type: Number, required: true}
+    max: {type: Number, required: true},
+    // How much the − / + buttons and arrow keys change the value
+    step: {type: Number, required: false, default: undefined},
+  },
+
+  data() {
+    return {
+      text: String(this.value),
+    };
+  },
+
+  computed: {
+    stepSize() {
+      if (this.step !== undefined) return this.step;
+      // Sensible default: milliseconds move in 50s, everything else in 1s
+      return this.suffix === "ms" ? 50 : 1;
+    },
+  },
+
+  watch: {
+    value(next) {
+      this.text = String(next);
+    },
   },
 
   methods: {
-    onChange(e) {
-      let value = parseInt(e.target.value);
-      if (isNaN(value)) {
-        return;
-      }
-      if (value === this.value) {
-        return;
-      }
-
-      if (value < this.min) {
-        value = this.min;
-      }
-      if (value > this.max) {
-        value = this.max;
-      }
-
-      this.$emit('change', value);
+    clamp(value) {
+      return Math.min(this.max, Math.max(this.min, value));
     },
 
-    validate(e) {
-      let allowedKeys = [
-          "ArrowRight",
-          "ArrowLeft",
-          "Enter",
-          "Backspace",
-          "Delete",
-          "Tab"
-      ];
-
-      // Check whether the Key is a Number..
-      if ((isNaN(e.key) || e.key === null) && !allowedKeys.includes(e.key)) {
-          e.preventDefault();
-          return false;
+    commit(value) {
+      const next = this.clamp(value);
+      this.text = String(next);
+      if (next !== this.value) {
+        this.$emit('change', next);
       }
-
-      return true;
     },
 
-    getElementId() {
-      return this.label.toLocaleLowerCase()
-          .replaceAll(" ", "_")
-          .replaceAll("(", "_")
-          .replaceAll(")", "_");
-    }
-  }
+    // Typed value: apply on Enter or when leaving the field; bad input reverts.
+    commitText() {
+      const parsed = parseInt(this.text, 10);
+      if (isNaN(parsed)) {
+        this.text = String(this.value);
+        return;
+      }
+      this.commit(parsed);
+    },
+
+    nudge(direction) {
+      const base = parseInt(this.text, 10);
+      this.commit((isNaN(base) ? this.value : base) + direction * this.stepSize);
+    },
+
+    onKeydown(e) {
+      if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        e.preventDefault();
+        this.nudge(e.key === "ArrowUp" ? 1 : -1);
+      } else if (e.key === "Enter") {
+        this.commitText();
+      } else if (e.key === "Escape") {
+        this.text = String(this.value);
+      }
+    },
+
+    onInput(e) {
+      // Digits only
+      this.text = e.target.value.replace(/[^0-9]/g, "");
+      e.target.value = this.text;
+    },
+  },
 }
 </script>
 
 <template>
   <div class="setting">
-    <label :for="getElementId()" class="label">{{ label }}</label>
-    <div class="input">
-      <input :id="getElementId()" type="number" :value="value" :aria-label="label" :aria-description="description"
-             @blur="onChange" @keydown="validate"/>
-      <span>{{ suffix }}</span>
+    <span class="label">{{ label }}</span>
+    <div class="field number">
+      <button type="button" class="step" :disabled="value <= min" :aria-label="`${label} −`" tabindex="-1"
+              @click="nudge(-1)">−</button>
+      <input type="text" inputmode="numeric" :value="text" :aria-label="label" :aria-description="description"
+             role="spinbutton" :aria-valuemin="min" :aria-valuemax="max" :aria-valuenow="value"
+             @input="onInput" @keydown="onKeydown" @blur="commitText"/>
+      <span v-if="suffix" class="unit">{{ suffix }}</span>
+      <button type="button" class="step" :disabled="value >= max" :aria-label="`${label} +`" tabindex="-1"
+              @click="nudge(1)">+</button>
     </div>
   </div>
 </template>
 
 <style scoped>
-.setting {
-  display: flex;
-  height: 20px;
-  padding: 10px;
-  color: var(--ag-text-dim);
+@import "./setting-row.css";
+
+.number {
+  flex-shrink: 0;
 }
 
-.setting:focus-within {
-  color: var(--ag-text);
-}
-
-.label {
-  margin: auto;
-  width: 100%;
-}
-
-.input {
-  white-space: nowrap;
-  margin: auto;
-
-  border: 1px solid var(--ag-text-dim);
-  padding: 2px;
-  width: 70px;
-
-  text-align: right;
-}
-
-.input:hover {
-  color: var(--ag-text);
-  border-color: var(--ag-text);
-}
-
-.input input {
-  margin: auto;
-  text-align: right;
+.number input {
+  width: 52px;
+  padding: 0 2px;
+  border: none;
   outline: none;
-  background-color: transparent;
+  background: transparent;
+  color: var(--ag-text);
   font-family: var(--ag-font);
+  font-size: var(--ag-fs-md);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.unit {
+  padding-right: 6px;
   color: var(--ag-text-dim);
-  border: 0;
-  -moz-appearance: textfield;
-  width: 40px;
+  font-size: var(--ag-fs-sm);
 }
 
-.input input:focus {
+.step {
+  width: 26px;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--ag-text-dim);
+  font-family: var(--ag-font);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  transition: color var(--ag-speed) ease, background-color var(--ag-speed) ease;
+}
+
+.step:first-child {
+  border-right: 1px solid var(--ag-divider);
+}
+
+.step:last-child {
+  border-left: 1px solid var(--ag-divider);
+}
+
+.step:hover:not(:disabled) {
   color: var(--ag-text);
+  background: var(--ag-surface-2);
 }
 
-.input:focus-within {
-  border: 1px solid var(--ag-text);
-  color: var(--ag-text);
-}
-
-.input input::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
+.step:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 </style>

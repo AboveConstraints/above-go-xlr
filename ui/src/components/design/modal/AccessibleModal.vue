@@ -1,5 +1,8 @@
 <template>
-  <div v-show=is_visible class="modal-mask">
+  <!-- Rendered at <body> level so a modal opened from inside another element
+       (e.g. the sidebar) isn't affected by that element's hover, overflow or stacking. -->
+  <Teleport to="body">
+  <div v-show=is_visible class="modal-mask" @mousedown="onMaskDown" @click="onMaskClick">
     <div class="modal-wrapper">
       <div ref="dialog" class="modal-container" role="dialog" aria-modal="true" :aria-labelledby="`${id}_label`"
            :aria-describedby="`${id}_body`" @keyup.esc.prevent="closeModalEsc">
@@ -22,6 +25,7 @@
       </div>
     </div>
   </div>
+  </Teleport>
 </template>
 
 <script>
@@ -46,6 +50,7 @@ export default {
       is_visible: false,
       returnFocus: undefined,
       trap: undefined,
+      downOutside: false,
     }
   },
 
@@ -66,9 +71,27 @@ export default {
         }
 
         // Create the focus trap, to prevent moving out..
-        this.trap = focusTrap.createFocusTrap(this.$refs.dialog);
+        // Outside clicks are allowed through so clicking the backdrop can close the modal.
+        this.trap = focusTrap.createFocusTrap(this.$refs.dialog, {allowOutsideClick: true});
         this.trap.activate();
       })
+    },
+
+    // Close when a click both starts and ends outside the dialog (so dragging
+    // out of a slider or text selection doesn't close it by accident).
+    isOutside(event) {
+      return this.$refs.dialog && !this.$refs.dialog.contains(event.target);
+    },
+
+    onMaskDown(event) {
+      this.downOutside = this.isOutside(event);
+    },
+
+    onMaskClick(event) {
+      if (this.downOutside && this.isOutside(event)) {
+        this.closeModalEsc();
+      }
+      this.downOutside = false;
     },
 
     closeModalEsc() {
@@ -80,7 +103,9 @@ export default {
 
     closeModal() {
       // Deactivate the Trap (if active)..
-      this.trap.deactivate();
+      if (this.trap) {
+        this.trap.deactivate();
+      }
 
       // Hide the UI..
       this.is_visible = false;
@@ -112,14 +137,20 @@ export default {
   width: 100%;
   height: 100%;
   background-color: rgba(0, 0, 0, 0.2);
-  display: table;
+  /* Scroll the whole overlay when a dialog is taller than the window, so the
+     title never goes off-screen. (Scrolling the overlay, not the dialog body,
+     keeps dropdowns inside dialogs from being clipped.) */
+  display: flex;
+  overflow-y: auto;
+  padding: 24px 0;
+  box-sizing: border-box;
   transition: opacity 0.3s ease;
 }
 
 /* Positions the Modal in the Middle of the Screen */
 .modal-wrapper {
-  display: table-cell;
-  vertical-align: middle;
+  /* auto margins centre it when it fits, and pin it to the top when it doesn't */
+  margin: auto;
 }
 
 /* The Actual Border / Setup of the Modal */
@@ -144,7 +175,7 @@ export default {
   border-bottom: 1px solid var(--ag-divider);
   border-radius: var(--ag-radius) var(--ag-radius) 0 0;
   font-family: var(--ag-font);
-  font-size: 13px;
+  font-size: var(--ag-fs-md);
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;

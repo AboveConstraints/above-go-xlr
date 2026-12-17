@@ -158,6 +158,7 @@ export default {
         configuration: {
             // This is common between Faders and Cough Buttons
             mute_behaviour: {
+                base: "{channel} stummschalten",
                 all: "@:message.channels.All stummschalten",
                 stream: "@:message.channels.StreamMix stummschalten",
                 chatMic: "@:message.channels.ChatMic stummschalten",
@@ -501,7 +502,7 @@ export default {
             mixer: {
                 faders: {
                     title: "@:message.configuration.faders.title",
-                    channelTitle: "@:message.configuration.faders.channel",
+                    channelTitle: "@:message.configuration.faders.channelTitle",
                 },
 
                 fader: {
@@ -682,7 +683,7 @@ export default {
                 samplerFadeDurationAccessibility: "Die Dauer in Millisekunden, die der Sampler ausgeblendet wird, wenn die Wiedergabe gestoppt wird",
             },
 
-            settingsButton: "Utility Einstellungen",
+            settingsButton: "Einstellungen",
             settings: {
                 language: "Sprache",
                 useSystem: "System Sprache verwenden (wenn verfügbar)",

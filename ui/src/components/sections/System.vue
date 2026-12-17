@@ -6,7 +6,6 @@
         <SwitchDeviceButton v-if="store.getDeviceCount() > 1" />
         <FirmwareUpdateButton />
         <ShutdownButton />
-        <DeviceSettingsButton />
         <SettingsButton />
         <AboutButton />
         <LicenseButton />
@@ -25,7 +24,6 @@ import AboutButton from "@/components/sections/system/modals/AboutButton.vue";
 import SettingsButton from "@/components/sections/system/modals/SettingsButton.vue";
 import HelpButton from "@/components/sections/system/HelpButton.vue";
 import ShutdownButton from "@/components/sections/system/modals/PowerButton.vue";
-import DeviceSettingsButton from "@/components/sections/system/modals/DeviceSettingsButton.vue";
 import SwitchDeviceButton from "@/components/sections/system/modals/SwitchDeviceButton.vue";
 import {store} from "@/store";
 import FirmwareUpdateButton from "@/components/sections/system/modals/FirmwareUpdateButton.vue";
@@ -40,7 +38,6 @@ export default {
   components: {
     FirmwareUpdateButton,
     SwitchDeviceButton,
-    DeviceSettingsButton,
     ShutdownButton,
     HelpButton,
     SettingsButton,

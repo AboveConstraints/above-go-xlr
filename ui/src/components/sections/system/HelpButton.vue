@@ -1,22 +1,25 @@
 <template>
   <div>
-    <a href="https://discord.gg/BRBjkkbvmZ" target="_blank">
-      <BigButton id="help" :title="$t('message.system.help')">
-        <font-awesome-icon icon="fa-solid fa-circle-question"/>
-      </BigButton>
-    </a>
+    <BigButton id="help" :title="$t('message.system.help')" @button-clicked="openHelp">
+      <font-awesome-icon icon="fa-solid fa-circle-question"/>
+    </BigButton>
   </div>
 </template>
 
 <script>
 import BigButton from "@/components/buttons/BigButton.vue";
 
+// Above community Discord
+const HELP_URL = "https://discord.gg/fFmB6MpkQh";
+
 export default {
   name: "HelpButton",
-  components: {BigButton}
+  components: {BigButton},
+
+  methods: {
+    openHelp() {
+      window.open(HELP_URL, "_blank", "noopener");
+    }
+  }
 }
 </script>
-
-<style scoped>
-
-</style>

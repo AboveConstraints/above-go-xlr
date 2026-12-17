@@ -17,7 +17,7 @@ export default {
 
 <template>
   <div class="container" :role="role" :aria-label="label || title || ''">
-    <div class="card-header">
+    <div v-if="title || $slots.right" class="card-header">
       <div v-if="title !== '' && title !== undefined"
            class="title" role="heading" :aria-level="level">
         <span class="title-accent">▌</span>{{ title }}
@@ -55,16 +55,18 @@ export default {
   background: rgba(14, 16, 21, 0.5);
   border-bottom: 1px solid var(--ag-divider);
   gap: 8px;
+  min-height: 44px;
+  box-sizing: border-box;
 }
 
 .title {
   flex: 1;
-  font-size: 10px;
+  font-size: var(--ag-fs-sm);
   font-weight: 700;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--ag-text-dim);
-  text-align: center;
+  text-align: left;
 }
 
 .title-accent {

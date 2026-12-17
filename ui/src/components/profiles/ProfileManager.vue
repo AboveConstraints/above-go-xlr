@@ -170,7 +170,7 @@ export default {
   border-radius: var(--ag-radius);
   color: var(--ag-text-dim);
   font-family: var(--ag-font);
-  font-size: 12px;
+  font-size: var(--ag-fs-sm);
   font-weight: 600;
   letter-spacing: 0.04em;
   cursor: pointer;
